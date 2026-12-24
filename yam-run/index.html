@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yam Run</title>
+<meta name="claude:search" content="Yam Run est un petit jeu de course sans fin au bord de la mer : un personnage court sur une promenade et le joueur appuie sur une touche ou touche l'écran pour sauter par-dessus des châteaux de sable, des glacières, des transats et des mouettes. On ramasse des boulettes de falafel pour des points bonus, la vitesse augmente et le ciel passe du coucher de soleil à la nuit. Un jeu d'arcade à un bouton, dans le genre du dinosaure de Google ou de Flappy Bird.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3e4,#17112b);--ink:light-dark(#24183c,#fbeee0);--soft:light-dark(#ffe0bf,#251c42);--sun:#ff6236;--sea:#0b9fb3;--box:#22183a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sun);color:#fff;padding:20px 16px 64px}
+header div,main,footer{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:800;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1 span{font-size:.55em;background:#fff;color:var(--sun);border-radius:12px;padding:2px 12px}
+header p{margin:6px 0 0;font-size:17px;max-width:60ch}
+main{padding:0 16px;margin-top:-48px}
+.box{background:var(--box);border-radius:24px;padding:10px;box-shadow:0 18px 40px #0004}
+.stage{position:relative;border-radius:16px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+canvas{display:block;width:100%;aspect-ratio:900/380;background:#ffc27a}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 6px 2px;color:#cfc3ff;font-size:14px;flex-wrap:wrap}
+.screen{position:absolute;inset:0;display:grid;place-items:center;background:#22183acc;color:#fff;text-align:center;padding:12px}
+.screen[hidden]{display:none}
+.screen h2{margin:0;font-size:clamp(26px,5vw,44px);line-height:1.05}
+.screen p{margin:6px 0 12px;font-size:clamp(14px,2.2vw,17px)}
+.big{font-size:clamp(36px,7vw,64px);font-weight:800;line-height:1;color:#ffd36b}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{font:600 16px Rubik,system-ui,sans-serif;min-height:44px;padding:8px 20px;border-radius:999px;border:0;background:var(--sun);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--box)}
+button.mini{background:transparent;color:#cfc3ff;border:1px solid #cfc3ff66;min-height:36px;padding:4px 14px;font-size:14px}
+button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.copied{min-height:1.4em;margin:8px 0 0;font-size:14px;color:#ffd36b}
+h3{font-size:22px;margin:36px 0 12px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.steps div{background:var(--soft);border-radius:16px;padding:16px}
+.steps b{display:block;font-size:18px;margin-bottom:2px;color:var(--sun)}
+footer{padding:28px 16px 40px;font-size:14px;opacity:.8}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Yam Run <span>ים</span></h1>
+<p>Cours sur la promenade au bord de la mer, saute par-dessus les obstacles et bats ton record. « Yam » veut dire « mer » en hébreu.</p>
+</div></header>
+
+<main>
+<div class="box">
+  <div class="stage" id="stage">
+    <canvas id="game" aria-label="Jeu Yam Run"></canvas>
+    <div class="screen" id="start">
+      <div>
+        <h2>Prêt à courir ?</h2>
+        <p>Espace, flèche du haut ou un tap sur l'écran pour sauter.<br>Reste appuyé pour sauter plus haut.</p>
+        <button id="play">Jouer</button>
+      </div>
+    </div>
+    <div class="screen" id="over" hidden>
+      <div>
+        <h2 id="overTitle">Aïe, perdu !</h2>
+        <div class="big" id="final">0</div>
+        <p id="overBest">Record : 0</p>
+        <div class="row">
+          <button id="again">Rejouer</button>
+          <button class="alt" id="share">Copier mon défi</button>
+        </div>
+        <p class="copied" id="copied"></p>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <span id="bestBar">Record : 0</span>
+    <button class="mini" id="sound">Son : oui</button>
+  </div>
+</div>
+
+<h3>Comment jouer</h3>
+<div class="steps">
+  <div><b>Saute</b>Évite les châteaux de sable, les glacières et les transats. Un appui court fait un petit saut, un appui long un grand saut.</div>
+  <div><b>Attention aux mouettes</b>Les mouettes basses, on les saute. Les mouettes hautes, on passe dessous sans sauter.</div>
+  <div><b>Attrape les falafels</b>Chaque boulette donne 25 points bonus. Plus tu cours, plus ça va vite, et la nuit tombe peu à peu.</div>
+</div>
+</main>
+<footer>Un jeu de Joey, fait avec Claude.</footer>
+
+<script>
+{
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const W=900,H=380,G=300;
+const $=i=>document.getElementById(i);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function fit(){const d=Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+fit();addEventListener('resize',fit);
+
+/* ---------- état du jeu ---------- */
+let st='ready',best=0,speed,dist,bonus,obs,coins,parts,gap,p,msg,msgT,mile,shake=0,scroll=0,buf=0,overAt=0,muted=false;
+const WORDS=['Yofi ! יופי','Sababa ! סבבה','Wow !','Achla ! אחלה','Incroyable !'];
+const score=()=>Math.floor(dist/10)+bonus;
+
+function load(){try{return +localStorage.getItem('yamrun-best')||0}catch(e){return 0}}
+function save(){try{localStorage.setItem('yamrun-best',String(best))}catch(e){}}
+function showBest(){$('bestBar').textContent='Record : '+best}
+
+function reset(){speed=380;dist=0;bonus=0;obs=[];coins=[];parts=[];gap=520;mile=500;msg='';msgT=0;buf=0;
+  p={x:140,y:G,vy:0,ground:true,hold:false,leg:0}}
+reset();
+
+/* ---------- son ---------- */
+let ac;
+function beep(f,d,slide=1,type='square',vol=.05){
+  if(muted)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*slide,n+d);
+    g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);
+    o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}
+}
+
+/* ---------- obstacles ---------- */
+const TYPES=[{n:'castle',w:42,h:38},{n:'cooler',w:48,h:32},{n:'chair',w:56,h:44},{n:'gull',w:46,h:22,fly:1}];
+function spawn(){
+  const s=score(),pool=s<150?[0,1]:s<500?[0,1,2]:[0,1,2,3,3];
+  const T=TYPES[pool[Math.random()*pool.length|0]];
+  const o={...T,x:W+30,y:G-T.h,k:1};
+  if(T.fly){o.y=G-(Math.random()<.5?64:112);o.k=1.15}
+  obs.push(o);
+  if(!T.fly&&s>800&&Math.random()<.25)obs.push({...TYPES[0],x:o.x+o.w+8,y:G-38,k:1});
+  if(!T.fly&&Math.random()<.4){const cx=o.x+o.w/2;for(let i=-2;i<=2;i++)coins.push({x:cx+i*40,y:G-80-(1-i*i/4)*60})}
+}
+
+const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+function puff(x,y,n,c){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*160,vy:-Math.random()*120,t:.5,c})}
+function pop(x,y,txt){parts.push({x,y,vx:0,vy:-60,t:.8,txt})}
+
+function doJump(){p.vy=-830;p.ground=false;beep(420,.14,1.8);puff(p.x,G,5,'#d9cbb8')}
+
+/* ---------- mise à jour ---------- */
+function step(dt){
+  speed=Math.min(920,speed+14*dt);
+  dist+=speed*dt;scroll+=speed*dt;
+  buf-=dt;
+  if(buf>0&&p.ground){doJump();buf=0}
+  p.vy+=2300*dt;p.y+=p.vy*dt;
+  if(p.y>=G){if(!p.ground)puff(p.x,G,4,'#d9cbb8');p.y=G;p.vy=0;p.ground=true}
+  p.leg+=dt*speed/26;
+  gap-=speed*dt;
+  if(gap<=0){spawn();gap=speed*(.75+Math.random()*.9)+180}
+  for(const o of obs)o.x-=speed*dt*o.k;
+  for(const c of coins)c.x-=speed*dt;
+  obs=obs.filter(o=>o.x+o.w>-60);
+  coins=coins.filter(c=>c.x>-30&&!c.got);
+  const pb={x:p.x-12,y:p.y-62,w:24,h:60};
+  for(const o of obs)if(hit(pb,{x:o.x+5,y:o.y+4,w:o.w-10,h:o.h-6}))return over();
+  for(const c of coins)if(hit(pb,{x:c.x-10,y:c.y-10,w:20,h:20})){c.got=1;bonus+=25;pop(c.x,c.y,'+25');beep(880,.08,1.4,'triangle',.07)}
+  if(score()>=mile){msg=WORDS[Math.min(WORDS.length-1,mile/500-1)];msgT=1.6;mile+=500;beep(660,.25,2,'triangle',.06)}
+}
+
+function over(){
+  st='over';overAt=performance.now();shake=calm?0:.35;
+  beep(220,.45,.4,'sawtooth',.06);puff(p.x,p.y-30,14,'#ff6236');
+  const s=score(),rec=s>best;
+  if(rec){best=s;save();showBest()}
+  window.claude?.hot?.snapshot?.(()=>({best}));
+  setTimeout(()=>{
+    $('final').textContent=s;
+    $('overTitle').textContent=rec&&s>0?'Nouveau record !':'Aïe, perdu !';
+    $('overBest').textContent='Record : '+best;
+    $('copied').textContent='';
+    $('over').hidden=false;$('again').focus({preventScroll:true});
+  },450);
+}
+
+function start(){reset();st='run';$('start').hidden=true;$('over').hidden=true}
+
+/* ---------- dessin ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.fill()}
+function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function line(a,b,c,d){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}
+const wrap=(v,m)=>((v%m)+m)%m;
+const STARS=Array.from({length:40},()=>[Math.random()*W,Math.random()*170,Math.random()*1.6+.6]);
+
+function scenery(){
+  const night=st==='ready'?0:Math.min(.75,score()/4000);
+  const g=ctx.createLinearGradient(0,0,0,210);
+  g.addColorStop(0,'#ff8d6b');g.addColorStop(.6,'#ffc27a');g.addColorStop(1,'#ffe3a8');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,212);
+  ctx.fillStyle='#fff1c0';circle(660,205,48);
+  if(night>0){ctx.fillStyle=`rgba(28,20,70,${night})`;ctx.fillRect(0,0,W,212);
+    ctx.fillStyle=`rgba(255,255,255,${night})`;for(const s of STARS)circle(s[0],s[1],s[2]);
+    ctx.fillStyle=`rgba(255,250,225,${night})`;circle(150,60,18)}
+  // mer
+  ctx.fillStyle='#14a3b5';ctx.fillRect(0,205,W,45);
+  ctx.strokeStyle='#8fe3ec';ctx.lineWidth=2;
+  for(let i=0;i<14;i++){const x=wrap(i*90-scroll*.15,W+90)-45,y=215+(i%3)*11;line(x,y,x+26,y)}
+  // voilier
+  const bx=wrap(700-scroll*.05,W+120)-60;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(bx,222);ctx.lineTo(bx,190);ctx.lineTo(bx+20,222);ctx.fill();
+  ctx.fillStyle='#24183c';rr(bx-10,222,36,6,3);
+  if(night>0){ctx.fillStyle=`rgba(28,20,70,${night*.8})`;ctx.fillRect(0,205,W,45)}
+  // sable
+  ctx.fillStyle='#f3d29a';ctx.fillRect(0,250,W,G-248);
+  // palmiers
+  for(let i=0;i<5;i++){palm(wrap(i*230-scroll*.45,W+230)-80,272)}
+  // promenade
+  ctx.fillStyle='#ebe3d8';ctx.fillRect(0,G,W,H-G);
+  ctx.fillStyle='#ff6236';ctx.fillRect(0,G,W,5);
+  ctx.strokeStyle='#d2c6b6';ctx.lineWidth=2;
+  for(let i=0;i<16;i++){const x=wrap(i*64-scroll,W+64)-32;line(x,G+5,x-24,H)}
+  line(0,G+40,W,G+40);
+  if(night>0){ctx.fillStyle=`rgba(28,20,70,${night*.55})`;ctx.fillRect(0,250,W,H-250)}
+}
+
+function palm(x,y){
+  ctx.strokeStyle='#8a5a33';ctx.lineWidth=9;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+14,y-50,x+6,y-96);ctx.stroke();
+  ctx.fillStyle='#2f9e5b';
+  for(const a of[-2.6,-2,-1.2,-.5,.1]){ctx.save();ctx.translate(x+6,y-96);ctx.rotate(a);
+    ctx.beginPath();ctx.ellipse(28,0,30,8,.25,0,Math.PI*2);ctx.fill();ctx.restore()}
+  ctx.fillStyle='#6b3f1f';circle(x+2,y-92,5);circle(x+11,y-90,5);
+}
+
+function kid(){
+  const x=p.x,y=p.y,a=p.ground?Math.sin(p.leg)*10:7;
+  ctx.lineCap='round';
+  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(x,G+3,16,4,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#2b2152';ctx.lineWidth=7;
+  line(x-3,y-22,x-3-a,y-3);line(x+3,y-22,x+3+a,y-3);
+  ctx.fillStyle='#fff';rr(x-3-a-6,y-6,12,6,3);rr(x+3+a-6,y-6,12,6,3);
+  ctx.fillStyle='#ff6236';rr(x-12,y-46,24,28,9);
+  ctx.fillStyle='#fff';ctx.font='800 12px Rubik,sans-serif';ctx.textAlign='center';ctx.fillText('J',x,y-27);
+  ctx.strokeStyle='#ffc896';ctx.lineWidth=6;
+  line(x-10,y-40,x-17+a*.6,y-27);line(x+10,y-40,x+17-a*.6,y-27);
+  ctx.fillStyle='#ffc896';circle(x,y-56,11);
+  ctx.fillStyle='#0b9fb3';ctx.beginPath();ctx.arc(x,y-58,11.5,Math.PI,0);ctx.fill();rr(x,y-61,18,5,2);
+  ctx.fillStyle='#24183c';circle(x+5,y-55,1.9);
+}
+
+function drawObs(o){
+  const {x,y,w,h}=o;
+  if(o.n==='castle'){
+    ctx.fillStyle='#e3b264';rr(x,y+14,w,h-14,4);rr(x+2,y+4,11,14,2);rr(x+w-13,y+4,11,14,2);rr(x+15,y,12,18,2);
+    ctx.fillStyle='#c48f3f';ctx.fillRect(x+17,y+26,8,12);
+    ctx.strokeStyle='#5b3b1d';ctx.lineWidth=2;line(x+21,y,x+21,y-12);
+    ctx.fillStyle='#ff6236';ctx.beginPath();ctx.moveTo(x+21,y-12);ctx.lineTo(x+32,y-8);ctx.lineTo(x+21,y-4);ctx.fill();
+  }else if(o.n==='cooler'){
+    ctx.fillStyle='#2f7be0';rr(x,y+6,w,h-6,6);
+    ctx.fillStyle='#fff';rr(x-2,y,w+4,10,4);
+    ctx.strokeStyle='#fff';ctx.lineWidth=3;line(x+w/2-9,y-4,x+w/2+9,y-4);
+  }else if(o.n==='chair'){
+    ctx.strokeStyle='#7a4b26';ctx.lineWidth=4;line(x+6,y+h,x+w-10,y+12);line(x+w-6,y+h,x+12,y+18);
+    ctx.save();ctx.beginPath();ctx.moveTo(x+4,y+30);ctx.lineTo(x+w-4,y+30);ctx.lineTo(x+w-14,y);ctx.lineTo(x+12,y+2);ctx.closePath();ctx.clip();
+    for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#fff':'#0b9fb3';ctx.fillRect(x+i*10,y-2,10,34)}
+    ctx.restore();
+  }else{
+    const f=Math.sin(performance.now()/90)*9;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x+w/2,y+h/2+2,18,9,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#b8bdd0';
+    ctx.beginPath();ctx.moveTo(x+14,y+10);ctx.lineTo(x+22,y-4-f);ctx.lineTo(x+30,y+10);ctx.fill();
+    ctx.fillStyle='#fff';circle(x+6,y+8,7);
+    ctx.fillStyle='#ff9a1f';ctx.beginPath();ctx.moveTo(x-1,y+8);ctx.lineTo(x-9,y+10);ctx.lineTo(x-1,y+11);ctx.fill();
+    ctx.fillStyle='#24183c';circle(x+4,y+6,1.6);
+  }
+}
+
+function falafel(c){
+  ctx.fillStyle='#a86a2a';circle(c.x,c.y,10);
+  ctx.fillStyle='#d49a4f';circle(c.x-3,c.y-3,3);circle(c.x+4,c.y+2,2);
+  ctx.fillStyle='#5fa64a';circle(c.x+1,c.y-5,1.6);
+}
+
+function hud(){
+  ctx.textAlign='right';ctx.fillStyle='#24183c';ctx.font='800 30px Rubik,sans-serif';
+  ctx.fillText(String(score()).padStart(5,'0'),W-20,42);
+  ctx.font='600 15px Rubik,sans-serif';ctx.fillText('Record '+best,W-20,64);
+  if(msgT>0){ctx.textAlign='center';ctx.globalAlpha=Math.min(1,msgT);
+    ctx.font='800 40px Rubik,sans-serif';ctx.fillStyle='#fff';ctx.fillText(msg,W/2,110);ctx.globalAlpha=1}
+}
+
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*12*shake,(Math.random()-.5)*12*shake);
+  scenery();
+  for(const c of coins)falafel(c);
+  for(const o of obs)drawObs(o);
+  kid();
+  for(const q of parts){ctx.globalAlpha=Math.max(0,q.t*1.6);
+    if(q.txt){ctx.fillStyle='#fff';ctx.font='800 20px Rubik,sans-serif';ctx.textAlign='center';ctx.fillText(q.txt,q.x,q.y)}
+    else{ctx.fillStyle=q.c;circle(q.x,q.y,4)}}
+  ctx.globalAlpha=1;
+  if(st!=='ready')hud();
+  ctx.restore();
+}
+
+/* ---------- boucle ---------- */
+let last=0;
+function frame(t){
+  const dt=last?Math.min(.033,(t-last)/1000):0;last=t;
+  if(st==='run')step(dt);
+  else if(st==='ready'){scroll+=90*dt;p.leg+=dt*4}
+  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.txt?0:300*dt;q.t-=dt}
+  parts=parts.filter(q=>q.t>0);
+  msgT-=dt;shake=Math.max(0,shake-dt);
+  draw();requestAnimationFrame(frame);
+}
+
+/* ---------- commandes ---------- */
+function press(){
+  if(st==='ready')return start();
+  if(st==='over'){if(!$('over').hidden&&performance.now()-overAt>700)start();return}
+  p.hold=true;buf=.12;
+}
+function release(){p.hold=false;if(p.vy<-330)p.vy=-330}
+
+addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){
+    if(e.target.closest&&e.target.closest('button')&&st!=='run')return;
+    e.preventDefault();if(!e.repeat)press()}
+});
+addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')release()});
+const stage=$('stage');
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();press()});
+addEventListener('pointerup',release);
+addEventListener('pointercancel',release);
+
+$('play').addEventListener('click',start);
+$('again').addEventListener('click',start);
+$('sound').addEventListener('click',()=>{muted=!muted;$('sound').textContent='Son : '+(muted?'non':'oui')});
+$('share').addEventListener('click',async()=>{
+  const txt=`J'ai fait ${$('final').textContent} points à Yam Run ! Tu peux me battre ?`;
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Copié ! Colle-le à tes amis.'}
+  catch(e){$('copied').textContent=txt}
+});
+
+/* ---------- démarrage ---------- */
+function boot(d){best=Math.max(load(),+(d&&d.best)||0);showBest();requestAnimationFrame(frame)}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({best}));
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
+}
+</script>
+</body>
+</html>
