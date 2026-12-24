@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shouk Kart</title>
+<meta name="claude:search" content="Shouk Kart est un jeu de course en kart dans un marché de rue animé : le pilote part d'un coin de rue avec un panneau bleu et traverse une allée bordée d'étals de fruits, d'épices, de pastèques, de jus frais, de halva et de fleurs, sous des bâches colorées. Le joueur change de file vers le haut ou le bas pour éviter les caisses de tomates, les chariots de courses écossais, les chats, les pastèques et les livreurs en scooter, ramasse des grenades et des jus pour un turbo, avec trois cœurs. Les vendeurs crient des mots en hébreu et en français. Un jeu d'arcade à défilement horizontal, dans l'esprit des jeux de course à couloirs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff1de,#1c140f);--ink:light-dark(#2b1a10,#fbeee0);--soft:light-dark(#ffe2c0,#2c2018);--red:#c8352b;--orange:#f28c28;--green:#1f6b45;--box:#2b1a10}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:20px 16px 64px}
+header div,main,footer{max-width:1040px;margin:0 auto}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:800;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1 span{font-size:.5em;background:#fff;color:var(--red);border-radius:12px;padding:2px 12px}
+header p{margin:6px 0 0;font-size:17px;max-width:62ch}
+main{padding:0 16px;margin-top:-48px}
+.box{background:var(--box);border-radius:24px;padding:10px;box-shadow:0 18px 40px #0004}
+.stage{position:relative;border-radius:16px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+canvas{display:block;width:100%;aspect-ratio:900/440;background:#cfc2ae}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 6px 2px;color:#f3d9bf;font-size:14px;flex-wrap:wrap}
+.screen{position:absolute;inset:0;display:grid;place-items:center;background:#2b1a10c8;color:#fff;text-align:center;padding:12px}
+.screen[hidden]{display:none}
+.screen h2{margin:0;font-size:clamp(24px,5vw,42px);line-height:1.05}
+.screen p{margin:6px 0 12px;font-size:clamp(14px,2.2vw,17px)}
+.big{font-size:clamp(36px,7vw,64px);font-weight:800;line-height:1;color:#ffc94d}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{font:600 16px Rubik,system-ui,sans-serif;min-height:44px;padding:8px 20px;border-radius:999px;border:0;background:var(--orange);color:#2b1a10;cursor:pointer}
+button.alt{background:#fff;color:var(--box)}
+button.mini{background:transparent;color:#f3d9bf;border:1px solid #f3d9bf66;min-height:36px;padding:4px 14px;font-size:14px}
+button:focus-visible{outline:3px solid #ffc94d;outline-offset:2px}
+.copied{min-height:1.4em;margin:8px 0 0;font-size:14px;color:#ffc94d}
+h3{font-size:22px;margin:36px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.grid div{background:var(--soft);border-radius:16px;padding:14px 16px}
+.he{font-size:24px;font-weight:800;color:var(--red);display:block;line-height:1.2}
+.tr{font-weight:600;display:block}
+.grid b{display:block;font-size:18px;margin-bottom:2px;color:var(--red)}
+footer{padding:28px 16px 40px;font-size:14px;opacity:.8}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Shouk Kart <span>שוק הכרמל</span></h1>
+<p>Pars de l'angle de la rue Allenby et traverse le shouk HaCarmel de Tel Aviv en kart, entre les étals, les chats et les chariots de courses.</p>
+</div></header>
+
+<main>
+<div class="box">
+  <div class="stage" id="stage">
+    <canvas id="game" aria-label="Jeu Shouk Kart"></canvas>
+    <div class="screen" id="start">
+      <div>
+        <h2>Yalla, on traverse le shouk !</h2>
+        <p>Flèches haut et bas pour changer de file.<br>Sur téléphone : touche au-dessus ou en dessous du kart.</p>
+        <button id="play">Démarrer</button>
+      </div>
+    </div>
+    <div class="screen" id="over" hidden>
+      <div>
+        <h2 id="overTitle">Fin de la course !</h2>
+        <div class="big" id="final">0</div>
+        <p id="overText">Record : 0</p>
+        <div class="row">
+          <button id="again">Rejouer</button>
+          <button class="alt" id="share">Copier mon défi</button>
+        </div>
+        <p class="copied" id="copied"></p>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <span id="bestBar">Record : 0</span>
+    <button class="mini" id="sound">Son : oui</button>
+  </div>
+</div>
+
+<h3>Comment jouer</h3>
+<div class="grid">
+  <div><b>Change de file</b>Trois files dans l'allée du marché. Passe dans celle qui est libre.</div>
+  <div><b>Trois cœurs</b>Chaque choc fait perdre un cœur. Les chats s'enfuient en sautant, promis, ils vont bien.</div>
+  <div><b>Grenades et jus</b>Une grenade donne 10 points. Un jus frais lance le turbo : plus vite, points doublés, rien ne t'arrête.</div>
+</div>
+
+<h3>Les mots du shouk</h3>
+<div class="grid">
+  <div><span class="he">חמש שקל!</span><span class="tr">Khamesh shekel !</span>Cinq shekels ! Le cri le plus célèbre du marché.</div>
+  <div><span class="he">אבטיח</span><span class="tr">Avati'akh</span>Pastèque.</div>
+  <div><span class="he">מבצע</span><span class="tr">Mivtsa</span>Promo ! Les vendeurs le crient pour attirer les clients.</div>
+  <div><span class="he">יאללה</span><span class="tr">Yalla</span>Allez, vas-y, on y va.</div>
+  <div><span class="he">רימון</span><span class="tr">Rimon</span>Grenade, le fruit que tu ramasses.</div>
+  <div><span class="he">חלבה</span><span class="tr">Halva</span>La pâte sucrée au sésame, vendue en grosses meules.</div>
+</div>
+</main>
+<footer>Un jeu de Joey, fait avec Claude.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const cv=$('game'),ctx=cv.getContext('2d');
+const W=900,H=440,FLOOR=268,LY=[316,364,414],SW=160,BW=130,TW=200,PX=150;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sOf=y=>.8+(y-LY[0])/(LY[2]-LY[0])*.32;
+
+function fit(){const d=Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+fit();addEventListener('resize',fit);
+
+/* ---------- hasard fixe : le même étal revient toujours au même endroit ---------- */
+function rnd(i,k){let h=(Math.imul(i,374761393)+Math.imul(k,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+const wrap=(v,m)=>((v%m)+m)%m;
+
+/* ---------- petits outils de dessin ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.fill()}
+function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function ell(x,y,a,b){ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,Math.PI*2);ctx.fill()}
+function line(a,b,c,d){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}
+function text(t,x,y,font,col,rtl){ctx.font=font;ctx.fillStyle=col;ctx.textAlign='center';ctx.direction=rtl?'rtl':'ltr';ctx.fillText(t,x,y);ctx.direction='ltr'}
+function heart(x,y,s,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y+s*.3);ctx.bezierCurveTo(x,y,x-s*.5,y,x-s*.5,y+s*.3);ctx.bezierCurveTo(x-s*.5,y+s*.6,x,y+s*.8,x,y+s);ctx.bezierCurveTo(x,y+s*.8,x+s*.5,y+s*.6,x+s*.5,y+s*.3);ctx.bezierCurveTo(x+s*.5,y,x,y,x,y+s*.3);ctx.fill()}
+
+/* ---------- le décor ---------- */
+const BC=['#efe3cf','#e9d3b0','#f3ece0','#dcc8a8','#e7d9c4','#f0d9b5'];
+const TC=['#2f6fd6','#f4f4f4','#2e8b57','#f28c28','#2f6fd6','#c8352b'];
+const AWN=['#c8352b','#2f6fd6','#2e8b57','#f28c28','#7b3fa0'];
+const SKIN=['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac'];
+const ST=[
+  {n:'fruits',s:'פירות'},{n:'spices',s:'תבלינים'},{n:'melon',s:'אבטיח'},{n:'juice',s:'מיץ טבעי'},
+  {n:'clothes',s:''},{n:'flowers',s:'פרחים'},{n:'halva',s:'חלבה'},{n:'fruits',s:'ירקות'}
+];
+
+function building(x,i){
+  const h=95+rnd(i,7)*45,top=150-h;
+  ctx.fillStyle=BC[Math.floor(rnd(i,8)*BC.length)];ctx.fillRect(x,top,BW-6,h+10);
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){const wx=x+12+c*38,wy=top+14+r*30;if(wy>118)continue;
+    ctx.fillStyle=rnd(i*9+r*3+c,9)<.5?'#9a9a9a':'#3d4d5c';ctx.fillRect(wx,wy,22,18);
+    ctx.fillStyle='#0002';for(let s=2;s<18;s+=4)ctx.fillRect(wx,wy+s,22,1)}
+  ctx.fillStyle='#fff9';ctx.fillRect(x+6,top+42,BW-18,4);
+  if(rnd(i,14)<.5){ctx.strokeStyle='#888';ctx.lineWidth=1;line(x+10,top+48,x+BW-20,top+48);
+    for(let k=0;k<4;k++){ctx.fillStyle=TC[(i+k)%TC.length];ctx.fillRect(x+16+k*24,top+48,12,14)}}
+  ctx.fillStyle='#d9d9d9';ctx.fillRect(x+BW-38,top+58,20,14);
+  if(rnd(i,10)<.75){ctx.fillStyle='#2c3e50';ctx.beginPath();ctx.moveTo(x+16,top);ctx.lineTo(x+52,top);ctx.lineTo(x+46,top-15);ctx.lineTo(x+22,top-15);ctx.fill();
+    ctx.fillStyle='#f4f4f4';rr(x+58,top-17,32,11,5);ctx.fillStyle='#999';ctx.fillRect(x+62,top-6,3,6);ctx.fillRect(x+82,top-6,3,6)}
+}
+
+function pyramid(cx,base,r,rows,col,hl){
+  for(let ri=0;ri<rows;ri++){const n=rows-ri;for(let k=0;k<n;k++){const px=cx+(k-(n-1)/2)*r*2,py=base-r-ri*r*1.7;
+    ctx.fillStyle=col;circle(px,py,r);ctx.fillStyle=hl;circle(px-r*.3,py-r*.3,r*.32)}}
+}
+function tag(x,y,t){ctx.fillStyle='#fff';rr(x-15,y-11,30,15,3);text(t,x,y,'700 11px Rubik,sans-serif','#c8352b')}
+
+function goods(T,x,i){
+  const b=236;
+  if(T.n==='fruits'){
+    const veg=T.s==='ירקות';
+    pyramid(x+44,b,7,4,veg?'#d7263d':'#f28c28',veg?'#ff9a9a':'#ffc27a');
+    pyramid(x+114,b,7,4,veg?'#3f9b3f':'#d7263d',veg?'#9fdc8f':'#ff9a9a');
+    tag(x+44,b-60,'₪5');tag(x+114,b-60,'₪10');
+  }else if(T.n==='spices'){
+    const C=['#c8352b','#e8b224','#6b8e23','#8b4513'];
+    for(let k=0;k<4;k++){const bx=x+24+k*37;ctx.fillStyle=C[k];ctx.beginPath();ctx.moveTo(bx-16,b);ctx.quadraticCurveTo(bx,b-44,bx+16,b);ctx.fill();
+      ctx.fillStyle='#4a3426';rr(bx-17,b-6,34,8,3)}
+  }else if(T.n==='melon'){
+    for(let r=0;r<2;r++)for(let k=0;k<3-r;k++){const mx=x+40+k*36+r*18,my=b-13-r*22;ctx.fillStyle='#2e7d32';ell(mx,my,18,13);
+      ctx.strokeStyle='#1b5e20';ctx.lineWidth=2;for(let s=-8;s<=8;s+=8){ctx.beginPath();ctx.ellipse(mx+s,my,3,12,0,0,Math.PI*2);ctx.stroke()}}
+    ctx.fillStyle='#2e7d32';ctx.beginPath();ctx.arc(x+138,b-4,16,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#e53935';ctx.beginPath();ctx.arc(x+138,b-4,13,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#222';for(let s=0;s<4;s++)circle(x+130+s*5,b-9-(s%2)*3,1.3);
+    tag(x+70,b-56,'₪20');
+  }else if(T.n==='juice'){
+    ctx.fillStyle='#9aa4ad';rr(x+18,b-52,34,52,4);ctx.fillStyle='#cfe8f3';rr(x+22,b-48,26,26,3);ctx.fillStyle='#f28c28';ctx.fillRect(x+22,b-36,26,14);
+    pyramid(x+98,b,7,3,'#9b1b30','#e05a6d');
+    for(let k=0;k<3;k++){ctx.fillStyle=k===1?'#9b1b30':'#f28c28';ctx.fillRect(x+122+k*11,b-18,8,18);ctx.fillStyle='#fff';ctx.fillRect(x+125+k*11,b-26,2,9)}
+    tag(x+98,b-50,'₪15');
+  }else if(T.n==='clothes'){
+    ctx.strokeStyle='#777';ctx.lineWidth=3;line(x+10,166,x+SW-10,166);
+    for(let k=0;k<5;k++){const sx=x+24+k*27;ctx.fillStyle=AWN[(i+k)%AWN.length];ctx.beginPath();ctx.moveTo(sx-9,168);ctx.lineTo(sx+9,168);ctx.lineTo(sx+13,176);ctx.lineTo(sx+9,178);ctx.lineTo(sx+9,198);ctx.lineTo(sx-9,198);ctx.lineTo(sx-9,178);ctx.lineTo(sx-13,176);ctx.fill()}
+    for(let k=0;k<3;k++){ctx.fillStyle=TC[(i+k+2)%TC.length];rr(x+20+k*44,b-16,36,16,3);ctx.fillStyle='#0002';ctx.fillRect(x+20+k*44,b-9,36,2)}
+  }else if(T.n==='flowers'){
+    for(let k=0;k<4;k++){const fx=x+26+k*36;ctx.strokeStyle='#3f8f3f';ctx.lineWidth=2;
+      for(let s=-2;s<=2;s++){line(fx,b-14,fx+s*4,b-40);ctx.fillStyle=['#ff4f81','#ffd23f','#ffffff','#b66dff'][(k+s+4)%4];circle(fx+s*4,b-42,4.5)}
+      ctx.fillStyle='#8a96a0';rr(fx-10,b-16,20,16,3)}
+  }else if(T.n==='halva'){
+    for(let k=0;k<3;k++){const hx=x+16+k*44;ctx.fillStyle='#dcbc8c';rr(hx,b-30,38,30,8);
+      ctx.strokeStyle=k===1?'#7b4a2a':'#a8845a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(hx+6,b-20);ctx.quadraticCurveTo(hx+19,b-30,hx+32,b-14);ctx.stroke()}
+    tag(x+80,b-40,'₪25');
+  }
+}
+
+function vendor(vx,i){
+  ctx.fillStyle=AWN[Math.floor(rnd(i,5)*AWN.length)];rr(vx-13,198,26,40,8);
+  ctx.fillStyle=SKIN[Math.floor(rnd(i,6)*SKIN.length)];circle(vx,188,10);
+  const hat=rnd(i,15);
+  if(hat<.35){ctx.fillStyle='#222';ctx.beginPath();ctx.arc(vx,186,10.5,Math.PI,0);ctx.fill();ctx.fillRect(vx-14,184,10,3)}
+  else if(hat<.55){ctx.fillStyle='#2f6fd6';ctx.beginPath();ctx.arc(vx,182,6,Math.PI,0);ctx.fill()}
+  ctx.fillStyle='#222';circle(vx-4,188,1.4);circle(vx+4,188,1.4);
+}
+
+function stall(x,i){
+  const T=ST[Math.floor(rnd(i,1)*ST.length)],aw=AWN[Math.floor(rnd(i,2)*AWN.length)];
+  ctx.fillStyle='#3b2b22';ctx.fillRect(x+3,146,SW-6,FLOOR-146);
+  ctx.fillStyle='#5a4030';ctx.fillRect(x+3,176,SW-6,4);
+  if(rnd(i,3)<.85)vendor(x+SW*(.25+rnd(i,4)*.5),i);
+  goods(T,x,i);
+  ctx.fillStyle='#9a6a3c';ctx.fillRect(x+2,236,SW-4,FLOOR-236);
+  ctx.fillStyle='#7a5230';ctx.fillRect(x+2,236,SW-4,5);
+  for(let k=0;k<8;k++){ctx.fillStyle=k%2?'#f7f2ea':aw;ctx.fillRect(x+k*SW/8,128,SW/8,20);ctx.beginPath();ctx.arc(x+k*SW/8+SW/16,148,SW/16,0,Math.PI);ctx.fill()}
+  ctx.fillStyle='#555';ctx.fillRect(x,128,3,FLOOR-128);ctx.fillRect(x+SW-3,128,3,FLOOR-128);
+  if(T.s){ctx.fillStyle='#fff';rr(x+SW/2-44,104,88,24,5);text(T.s,x+SW/2,122,'800 16px Rubik,sans-serif','#2b1a10',true)}
+}
+
+function tarp(x,i){
+  if(rnd(i,11)<.22)return;
+  ctx.fillStyle=TC[Math.floor(rnd(i,12)*TC.length)];
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+TW,0);ctx.lineTo(x+TW,44);ctx.quadraticCurveTo(x+TW/2,80,x,44);ctx.fill();
+  ctx.fillStyle='#0002';ctx.fillRect(x,0,TW,6);
+}
+
+function gate(gx){
+  ctx.fillStyle='#444';ctx.fillRect(gx,60,6,FLOOR-60);ctx.fillRect(gx+250,60,6,FLOOR-60);
+  ctx.fillStyle='#c8352b';rr(gx-4,52,264,48,8);ctx.fillStyle='#fff';rr(gx+2,58,252,36,6);
+  text('שוק הכרמל',gx+128,84,'800 24px Rubik,sans-serif','#c8352b',true);
+}
+function streetSign(sx){
+  ctx.fillStyle='#666';ctx.fillRect(sx-2,150,5,FLOOR-150);
+  ctx.fillStyle='#fff';rr(sx-50,120,100,42,5);ctx.fillStyle='#1d4fa3';rr(sx-47,123,94,36,4);
+  text('אלנבי',sx,140,'800 15px Rubik,sans-serif','#fff',true);
+  text('Allenby',sx,155,'600 12px Rubik,sans-serif','#fff');
+}
+
+function scenery(){
+  ctx.fillStyle='#8fd3ff';ctx.fillRect(0,0,W,FLOOR);
+  const bo=scroll*.35;for(let i=Math.floor(bo/BW)-1;i<=Math.floor((bo+W)/BW)+1;i++)building(i*BW-bo,i);
+  const so=scroll*.85;
+  for(let i=Math.max(2,Math.floor(so/SW)-1);i<=Math.floor((so+W)/SW)+1;i++)stall(i*SW-so,i);
+  if(so<500){
+    ctx.fillStyle='#e7d9c4';ctx.fillRect(-so,146,320,FLOOR-146);
+    ctx.fillStyle='#bfae95';for(let k=0;k<3;k++)ctx.fillRect(-so+20+k*100,170,60,70);
+    streetSign(90-so);gate(300-so);
+  }
+  for(let i=Math.floor(so/TW)-1;i<=Math.floor((so+W)/TW)+1;i++)if(i>1)tarp(i*TW-so,i);
+  ctx.fillStyle='#cfc2ae';ctx.fillRect(0,FLOOR,W,H-FLOOR);
+  ctx.fillStyle='#b5a68d';ctx.fillRect(0,FLOOR,W,10);
+  ctx.strokeStyle='#bcae97';ctx.lineWidth=2;
+  for(let i=0;i<18;i++){const x=wrap(i*60-scroll,W+60)-30;line(x,FLOOR+10,x-34,H)}
+  for(let j=Math.floor(scroll/140)-1;j<=Math.floor((scroll+W)/140)+1;j++){const r=rnd(j,13);if(r>.45)continue;
+    const x=j*140-scroll+40,y=FLOOR+22+rnd(j,16)*150;
+    ctx.fillStyle=r<.15?'#d7263d99':r<.3?'#3f9b3f99':'#f28c2899';ell(x,y,7,3)}
+}
+
+/* ---------- les objets de la course ---------- */
+const OB=[
+  {n:'crate',w:46,say:'Splash !'},{n:'agala',w:30,say:'Oups !'},{n:'cat',w:34,say:'Miaou !'},
+  {n:'melon',w:44,say:'Splash !'},{n:'boxes',w:44,say:'Boum !'},{n:'scooter',w:62,k:1.5,say:'Pardon !'}
+];
+function drawCat(){
+  ctx.fillStyle='#f28c28';ell(2,-12,14,11);circle(-9,-26,9);
+  ctx.beginPath();ctx.moveTo(-16,-31);ctx.lineTo(-14,-40);ctx.lineTo(-9,-33);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-6,-34);ctx.lineTo(-2,-41);ctx.lineTo(-1,-31);ctx.fill();
+  ctx.strokeStyle='#f28c28';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(14,-8);ctx.quadraticCurveTo(26,-14,20,-30);ctx.stroke();
+  ctx.fillStyle='#c46a14';ctx.fillRect(-2,-20,3,10);ctx.fillRect(6,-21,3,10);
+  ctx.fillStyle='#24331a';circle(-12,-27,1.7);circle(-6,-27,1.7);
+}
+function drawObs(o){
+  ctx.save();ctx.translate(o.x,LY[o.lane]);const s=sOf(LY[o.lane]);ctx.scale(s,s);
+  ctx.fillStyle='#0003';ell(0,0,o.w/2+4,5);
+  if(o.n==='crate'){ctx.fillStyle='#b07a43';rr(-23,-30,46,30,3);ctx.strokeStyle='#7a5230';ctx.lineWidth=2;line(-23,-20,23,-20);line(-23,-10,23,-10);
+    ctx.fillStyle='#e53935';for(let k=0;k<5;k++)circle(-16+k*8,-33-(k%2)*3,5);}
+  else if(o.n==='agala'){ctx.strokeStyle='#333';ctx.lineWidth=3;line(9,-46,15,-64);line(15,-64,8,-66);
+    ctx.fillStyle='#b22222';rr(-12,-48,22,40,5);ctx.save();ctx.beginPath();ctx.rect(-12,-48,22,40);ctx.clip();
+    ctx.strokeStyle='#1f6b45';ctx.lineWidth=3;for(let k=-44;k<0;k+=10)line(-12,k,10,k);for(let k=-8;k<10;k+=8)line(k,-48,k,-8);
+    ctx.strokeStyle='#ffd23f';ctx.lineWidth=1;for(let k=-40;k<0;k+=10)line(-12,k,10,k);ctx.restore();
+    ctx.fillStyle='#222';circle(-6,-5,5);circle(6,-5,5);}
+  else if(o.n==='cat')drawCat();
+  else if(o.n==='melon'){ctx.fillStyle='#2e7d32';ell(0,-16,22,16);ctx.strokeStyle='#1b5e20';ctx.lineWidth=3;for(let s2=-10;s2<=10;s2+=10){ctx.beginPath();ctx.ellipse(s2,-16,4,15,0,0,Math.PI*2);ctx.stroke()}}
+  else if(o.n==='boxes'){ctx.fillStyle='#c9a06a';rr(-22,-28,44,28,2);rr(-16,-52,34,24,2);ctx.fillStyle='#a8834f';ctx.fillRect(-22,-16,44,3);ctx.fillRect(-16,-42,34,3);}
+  else if(o.n==='scooter'){ctx.fillStyle='#222';circle(-22,-8,8);circle(22,-8,8);ctx.fillStyle='#ddd';circle(-22,-8,3);circle(22,-8,3);
+    ctx.fillStyle='#3a6ea5';rr(-26,-20,52,10,5);ctx.fillRect(-28,-40,5,22);
+    ctx.fillStyle='#2fb37a';rr(10,-50,24,24,3);ctx.fillStyle='#fff';ctx.fillRect(14,-40,16,3);
+    ctx.fillStyle='#444';rr(-8,-46,14,26,5);ctx.fillStyle='#ffd23f';circle(-2,-54,9);ctx.fillStyle='#223';ctx.fillRect(-11,-56,6,5);}
+  ctx.restore();
+}
+function drawRimon(c){
+  ctx.save();ctx.translate(c.x,LY[c.lane]-30+Math.sin(t*5+c.x*.05)*3);const s=sOf(LY[c.lane]);ctx.scale(s,s);
+  if(c.juice){ctx.fillStyle='#f28c28';ctx.beginPath();ctx.moveTo(-10,-14);ctx.lineTo(10,-14);ctx.lineTo(7,12);ctx.lineTo(-7,12);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillRect(2,-24,3,12);ctx.fillStyle='#ffffffaa';ctx.fillRect(-6,-8,3,14);}
+  else{ctx.fillStyle='#9b1b30';circle(0,0,10);ctx.fillStyle='#e05a6d';circle(-3,-3,3);ctx.fillStyle='#7a1022';
+    ctx.beginPath();ctx.moveTo(-4,-9);ctx.lineTo(-2,-15);ctx.lineTo(0,-11);ctx.lineTo(2,-15);ctx.lineTo(4,-9);ctx.fill();}
+  ctx.restore();
+}
+function kart(){
+  if(p.inv>0&&!p.boost&&Math.floor(p.inv*12)%2)return;
+  const s=sOf(p.y);ctx.save();ctx.translate(PX,p.y+Math.sin(t*30)*.6);ctx.scale(s,s);
+  ctx.fillStyle='#0003';ell(0,0,42,6);
+  ctx.fillStyle='#e63b2e';ctx.beginPath();ctx.moveTo(-38,-12);ctx.lineTo(30,-12);ctx.lineTo(44,-17);ctx.lineTo(40,-24);ctx.lineTo(-30,-26);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';circle(10,-19,6);text('J',10,-15,'800 9px Rubik,sans-serif','#e63b2e');
+  ctx.fillStyle='#222';rr(-30,-44,8,22,3);
+  ctx.fillStyle='#1f3d7a';rr(-22,-48,18,24,6);
+  ctx.strokeStyle='#ffc896';ctx.lineWidth=5;ctx.lineCap='round';line(-10,-40,8,-34);
+  ctx.strokeStyle='#333';ctx.lineWidth=3;line(10,-28,14,-38);
+  ctx.fillStyle='#ffd23f';circle(-12,-58,12);ctx.fillStyle='#e63b2e';ctx.fillRect(-24,-60,24,4);
+  ctx.fillStyle='#1d2a40';rr(-6,-64,13,9,4);
+  const a=t*speed/12;
+  for(const [wx,r] of [[-24,10],[26,9]]){ctx.fillStyle='#1b1b1b';circle(wx,-9,r);ctx.strokeStyle='#888';ctx.lineWidth=2;
+    line(wx+Math.cos(a)*r*.6,-9+Math.sin(a)*r*.6,wx-Math.cos(a)*r*.6,-9-Math.sin(a)*r*.6)}
+  ctx.restore();
+}
+
+/* ---------- état du jeu ---------- */
+let st='ready',best=0,speed,dist,bonus,obs,items,parts,bubbles,gap,p,msg,msgT,mile,shake=0,scroll=0,t=0,bubT=0,overAt=0,muted=false;
+const SHOUTS=[['חמש שקל!',1],['Yalla yalla !',0],['אבטיח!',1],['מבצע!',1],['Tout à 10 shekels !',0],['Sababa !',0],['בוא בוא!',1],['Rimonim !',0],['Achla !',0],['יאללה!',1]];
+const WORDS=['Yalla ! יאללה','Sababa ! סבבה','Achla ! אחלה','Kol hakavod !','Wow !'];
+const score=()=>Math.floor(dist/10)+bonus;
+function load(){try{return +localStorage.getItem('shoukkart-best')||0}catch(e){return 0}}
+function save(){try{localStorage.setItem('shoukkart-best',String(best))}catch(e){}}
+function showBest(){$('bestBar').textContent='Record : '+best}
+function reset(){speed=330;dist=0;bonus=0;obs=[];items=[];parts=[];bubbles=[];gap=700;mile=1000;msg='';msgT=0;scroll=0;
+  p={lane:1,y:LY[1],hearts:3,inv:0,boost:0}}
+reset();
+
+let ac;
+function beep(f,d,slide=1,type='square',vol=.05){
+  if(muted)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*slide,n+d);
+    g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}
+}
+
+function spawn(){
+  const s=score(),lanes=[0,1,2].sort(()=>Math.random()-.5),n=s<300?1:Math.random()<.5?2:1;
+  const pool=s<200?[0,1,2,3]:[0,1,2,3,4,5,5];
+  for(let k=0;k<n;k++){const T=OB[pool[Math.random()*pool.length|0]];obs.push({...T,k:T.k||1,lane:lanes[k],x:W+70})}
+  const free=lanes[n];
+  if(Math.random()<.07)items.push({lane:free,x:W+80,juice:1});
+  else if(Math.random()<.6)for(let k=0;k<3;k++)items.push({lane:free,x:W+60+k*48});
+}
+function puff(x,y,n,c,v=160){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*v,vy:-Math.random()*v,t:.6,c})}
+function pop(x,y,txt){parts.push({x,y,vx:0,vy:-60,t:.9,txt})}
+
+function move(d){const l=Math.max(0,Math.min(2,p.lane+d));if(l!==p.lane){p.lane=l;beep(d<0?520:400,.06,1.2,'triangle',.05)}}
+
+function step(dt){
+  speed=Math.min(820,speed+12*dt);
+  const v=speed*(p.boost>0?1.45:1);
+  dist+=v*dt;scroll+=v*dt;
+  p.y+=(LY[p.lane]-p.y)*Math.min(1,dt*16);
+  p.inv=Math.max(0,p.inv-dt);p.boost=Math.max(0,p.boost-dt);
+  gap-=v*dt;if(gap<=0){spawn();gap=speed*(.6+Math.random()*.6)+150}
+  for(const o of obs)o.x-=v*dt*o.k;
+  for(const c of items)c.x-=v*dt;
+  obs=obs.filter(o=>o.x>-80);items=items.filter(c=>c.x>-40&&!c.got);
+  const s=sOf(p.y),kx0=PX-38*s,kx1=PX+44*s,near=Math.abs(p.y-LY[p.lane])<22;
+  for(const o of obs){
+    if(o.hit||o.lane!==p.lane||!near)continue;
+    const os=sOf(LY[o.lane]);
+    if(o.x+o.w/2*os>kx0&&o.x-o.w/2*os<kx1){
+      o.hit=1;
+      const col=o.n==='melon'?'#e53935':o.n==='crate'?'#e53935':o.n==='cat'?'#f28c28':'#c9a06a';
+      puff(o.x,LY[o.lane]-20,12,col);pop(o.x,LY[o.lane]-60,o.say);
+      if(o.n==='cat')parts.push({cat:1,x:o.x,y:LY[o.lane],vx:160,vy:-420,t:1.2});
+      if(p.boost>0){bonus+=20;beep(700,.1,1.5,'triangle',.06)}
+      else if(p.inv<=0){p.hearts--;p.inv=1.5;shake=calm?0:.3;beep(160,.3,.5,'sawtooth',.07);if(p.hearts<=0)return over()}
+    }
+  }
+  obs=obs.filter(o=>!o.hit);
+  for(const c of items){if(c.lane!==p.lane||!near)continue;if(c.x>kx0&&c.x<kx1){c.got=1;
+    if(c.juice){p.boost=3;p.inv=Math.max(p.inv,3);pop(c.x,LY[c.lane]-60,'Turbo !');beep(300,.5,3,'sawtooth',.05)}
+    else{bonus+=p.boost>0?20:10;pop(c.x,LY[c.lane]-50,p.boost>0?'+20':'+10');beep(880,.08,1.4,'triangle',.06)}}}
+  bubT-=dt;if(bubT<=0){bubT=1.6+Math.random()*1.8;const S=SHOUTS[Math.random()*SHOUTS.length|0];bubbles.push({x:W*.45+Math.random()*W*.5,y:96+Math.random()*30,txt:S[0],rtl:S[1],t:2})}
+  for(const b of bubbles){b.x-=v*.85*dt;b.t-=dt}bubbles=bubbles.filter(b=>b.t>0);
+  if(score()>=mile){msg=WORDS[Math.min(WORDS.length-1,mile/1000-1)];msgT=1.6;mile+=1000;beep(660,.25,2,'triangle',.06)}
+  if(Math.random()<dt*30)parts.push({x:PX-40*s,y:p.y-10,vx:-80-Math.random()*60,vy:-20,t:.4,c:'#ffffff99'});
+}
+
+function over(){
+  st='over';overAt=performance.now();
+  const s=score(),rec=s>best;if(rec){best=s;save();showBest()}
+  setTimeout(()=>{
+    $('final').textContent=s;
+    $('overTitle').textContent=rec&&s>0?'Nouveau record !':'Fin de la course !';
+    $('overText').textContent=`Tu as roulé ${Math.floor(dist/10)} mètres dans le shouk. Record : ${best}`;
+    $('copied').textContent='';$('over').hidden=false;$('again').focus({preventScroll:true});
+  },500);
+}
+function start(){reset();st='run';$('start').hidden=true;$('over').hidden=true}
+
+function bubble(b){
+  ctx.globalAlpha=Math.min(1,b.t*2);ctx.font='800 17px Rubik,sans-serif';
+  const w=ctx.measureText(b.txt).width+24;
+  ctx.fillStyle='#fff';rr(b.x-w/2,b.y-24,w,32,14);ctx.beginPath();ctx.moveTo(b.x-6,b.y+8);ctx.lineTo(b.x+4,b.y+8);ctx.lineTo(b.x-4,b.y+18);ctx.fill();
+  text(b.txt,b.x,b.y-2,'800 17px Rubik,sans-serif','#c8352b',b.rtl);ctx.globalAlpha=1;
+}
+
+function hud(){
+  for(let k=0;k<3;k++)heart(26+k*30,16,24,k<p.hearts?'#e53935':'#ffffff88');
+  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.font='800 30px Rubik,sans-serif';
+  ctx.strokeStyle='#2b1a10';ctx.lineWidth=5;ctx.strokeText(String(score()).padStart(5,'0'),W-20,40);ctx.fillText(String(score()).padStart(5,'0'),W-20,40);
+  ctx.font='600 15px Rubik,sans-serif';ctx.strokeText('Record '+best,W-20,62);ctx.fillText('Record '+best,W-20,62);
+  if(p.boost>0){ctx.fillStyle='#f28c28';rr(20,50,p.boost/3*120,10,5);text('Turbo',80,76,'800 13px Rubik,sans-serif','#fff')}
+  if(msgT>0){ctx.globalAlpha=Math.min(1,msgT);ctx.lineWidth=6;ctx.font='800 40px Rubik,sans-serif';ctx.textAlign='center';
+    ctx.strokeText(msg,W/2,210);ctx.fillStyle='#ffc94d';ctx.fillText(msg,W/2,210);ctx.globalAlpha=1}
+}
+
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*14*shake,(Math.random()-.5)*14*shake);
+  scenery();
+  for(const b of bubbles)bubble(b);
+  const list=[...obs.map(o=>[LY[o.lane],()=>drawObs(o)]),...items.map(c=>[LY[c.lane]-1,()=>drawRimon(c)]),[p.y+.5,kart]];
+  list.sort((a,b)=>a[0]-b[0]).forEach(d=>d[1]());
+  if(p.boost>0){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;for(let k=0;k<8;k++){const y=FLOOR+10+((k*53+t*900)%160),x=wrap(k*137-t*1600,W);line(x,y,x+60,y)}}
+  for(const q of parts){ctx.globalAlpha=Math.max(0,Math.min(1,q.t*1.8));
+    if(q.txt)text(q.txt,q.x,q.y,'800 20px Rubik,sans-serif','#fff');
+    else if(q.cat){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-.4);drawCat();ctx.restore()}
+    else{ctx.fillStyle=q.c;circle(q.x,q.y,4)}}
+  ctx.globalAlpha=1;
+  if(st!=='ready')hud();
+  ctx.restore();
+}
+
+let last=0;
+function frame(now){
+  const dt=last?Math.min(.033,(now-last)/1000):0;last=now;t+=dt;
+  if(st==='run')step(dt);
+  else if(st==='ready')scroll=Math.min(scroll+40*dt,120);
+  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;if(!q.txt)q.vy+=(q.cat?900:300)*dt;q.t-=dt}
+  parts=parts.filter(q=>q.t>0);
+  msgT-=dt;shake=Math.max(0,shake-dt);
+  draw();requestAnimationFrame(frame);
+}
+
+/* ---------- commandes ---------- */
+function ready(){if(st==='ready'){start();return true}if(st==='over'){if(!$('over').hidden&&performance.now()-overAt>700)start();return true}return false}
+addEventListener('keydown',e=>{
+  const k=e.code,up=k==='ArrowUp'||k==='KeyW',down=k==='ArrowDown'||k==='KeyS';
+  if(!(up||down||k==='Space'))return;
+  if(e.target.closest&&e.target.closest('button')&&st!=='run')return;
+  e.preventDefault();if(e.repeat)return;
+  if(ready())return;
+  if(up)move(-1);else if(down)move(1);
+});
+$('stage').addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return;e.preventDefault();
+  if(ready())return;
+  const r=cv.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*H;
+  move(y<p.y-30*sOf(p.y)?-1:1);
+});
+$('play').addEventListener('click',start);
+$('again').addEventListener('click',start);
+$('sound').addEventListener('click',()=>{muted=!muted;$('sound').textContent='Son : '+(muted?'non':'oui')});
+$('share').addEventListener('click',async()=>{
+  const txt=`J'ai traversé le shouk HaCarmel en kart : ${$('final').textContent} points ! Tu fais mieux ?`;
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Copié ! Colle-le à tes amis.'}catch(e){$('copied').textContent=txt}
+});
+
+function boot(d){best=Math.max(load(),+(d&&d.best)||0);showBest();requestAnimationFrame(frame)}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({best}));
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
+}
+</script>
+</body>
+</html>
