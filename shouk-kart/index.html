@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shouk Kart</title>
-<meta name="claude:search" content="Shouk Kart est un jeu de course en kart en 3D, en plein écran, dans un marché de rue animé : la caméra suit le kart par derrière dans une allée bordée d'étals de fruits, d'épices, d'olives, de poissons et de halva, sous des bâches colorées et des ampoules, entre des immeubles et des passants. On change de file à gauche ou à droite pour éviter caisses, chariots de courses, chats et scooters, on ramasse des grenades et des jus pour un turbo, avec trois cœurs, pendant que la nuit tombe. Un jeu de course à couloirs façon Mario Kart.">
+<meta name="claude:search" content="Shouk Kart est un jeu de course en kart en 3D, en plein écran, dans un marché de rue : la caméra suit le kart par derrière, de la place d'entrée jusqu'au terminal de bus du bout de la rue. Les stands suivent l'ordre d'un vrai marché : vêtements, souvenirs et fleurs au début, puis houmous, fruits secs, halva, épices, baklava et narguilés, une rue transversale avec un chariot de sahlab, et enfin les fruits, légumes, olives et poissons. Un bandeau dit où l'on est. On change de file pour éviter caisses, chariots, chats et scooters, avec trois cœurs et un turbo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
@@ -22,6 +22,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
 .score span{font-size:15px;font-weight:600}
 .turbo{margin-top:8px;width:150px;height:12px;border-radius:6px;background:#0006;overflow:hidden;visibility:hidden}
 .turbo i{display:block;height:100%;background:linear-gradient(90deg,#ffb02e,#ff5a1f);width:0}
+#place{position:fixed;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);background:#000b;color:#fff;padding:6px 16px;border-radius:999px;font-weight:600;font-size:clamp(14px,2.2vw,18px);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .4s;pointer-events:none}
 #msg{position:fixed;left:0;right:0;top:24%;text-align:center;font-size:clamp(30px,6vw,60px);font-weight:800;color:#ffc94d;text-shadow:0 3px 10px #000b;pointer-events:none;opacity:0;transition:opacity .3s}
 .pop{position:fixed;font-weight:800;font-size:22px;pointer-events:none;text-shadow:0 2px 6px #000b;transform:translate(-50%,-50%);animation:up .9s forwards}
 @keyframes up{to{transform:translate(-50%,-160%);opacity:0}}
@@ -56,6 +57,7 @@ h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:800;letter-
   <div class="score"><b id="score">0</b><span id="rec">Record 0</span></div>
 </div>
 <div id="msg"></div>
+<div id="place"></div>
 <div class="tools">
   <button class="mini" id="sound">Son : oui</button>
   <button class="mini" id="fs">Plein écran</button>
@@ -65,7 +67,7 @@ h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:800;letter-
   <div class="panel">
     <h1>Shouk Kart</h1>
     <div class="he">שוק הכרמל</div>
-    <p>Pars de l'angle de la rue Allenby et fonce dans l'allée du shouk HaCarmel, à Tel Aviv, entre les étals, les chats et les chariots de courses.</p>
+    <p>Pars de l'angle de la rue Allenby et fonce dans l'allée du shouk HaCarmel, à Tel Aviv, jusqu'à Carmelit. Les stands sont placés comme dans le vrai marché : vêtements au début, halva au 17, épices au 19, fruits et légumes après la rue Rambam.</p>
     <div class="row">
       <button id="play" disabled>Chargement du shouk…</button>
       <button class="alt" id="fs2">Plein écran</button>
@@ -133,7 +135,7 @@ function tex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=maxAniso;
   if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
 function specks(g,w,h,n,a){for(let i=0;i<n;i++){g.fillStyle=Math.random()<.5?`rgba(0,0,0,${a*Math.random()})`:`rgba(255,255,255,${a*Math.random()})`;const s=1+Math.random()*2.5;g.fillRect(Math.random()*w,Math.random()*h,s,s)}}
-function heb(g,txt,x,y,font,col){g.font=font;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillText(txt,x,y);g.direction='ltr'}
+function heb(g,txt,x,y,font,col,maxW){g.font=font;g.direction='rtl';if(maxW){let sz=parseInt(font.match(/(\d+)px/)[1]);while(g.measureText(txt).width>maxW&&sz>16){sz-=4;g.font=font.replace(/\d+px/,sz+'px')}}g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y);g.direction='ltr'}
 
 const asphaltT=tex(512,512,(g,w,h)=>{g.fillStyle='#7f786d';g.fillRect(0,0,w,h);specks(g,w,h,9000,.18);
   for(let i=0;i<26;i++){g.fillStyle=`rgba(40,30,20,${.05+Math.random()*.08})`;g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,10+Math.random()*40,6+Math.random()*20,Math.random()*3,0,7);g.fill()}
@@ -167,7 +169,7 @@ function awningT(col){return awnCache[col]||(awnCache[col]=tex(256,1024,(g,w,h)=
   const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.25)');g.fillStyle=gr;g.globalCompositeOperation='source-atop';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';
 }))}
 const signCache={};
-function signT(txt){return signCache[txt]||(signCache[txt]=tex(512,128,(g,w,h)=>{g.fillStyle='#c8352b';g.fillRect(0,0,w,h);g.fillStyle='#fbf6ee';g.fillRect(8,8,w-16,h-16);heb(g,txt,w/2,h/2+4,'800 76px Rubik, sans-serif','#2b1a10')}))}
+function signT(txt){return signCache[txt]||(signCache[txt]=tex(512,128,(g,w,h)=>{g.fillStyle='#c8352b';g.fillRect(0,0,w,h);g.fillStyle='#fbf6ee';g.fillRect(8,8,w-16,h-16);heb(g,txt,w/2,h/2+4,'800 76px Rubik, sans-serif','#2b1a10',w-44)}))}
 const priceCache={};
 function priceT(p){return priceCache[p]||(priceCache[p]=tex(128,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(4,4,w-8,h-8);g.font='800 38px Rubik, sans-serif';g.fillStyle='#c8352b';g.textAlign='center';g.textBaseline='middle';g.fillText(p+' ₪',w/2,h/2+2)}))}
 const shoutCache={};
@@ -178,7 +180,7 @@ function shoutT(txt,rtl){return shoutCache[txt]||(shoutCache[txt]=tex(512,160,(g
 
 /* ---------- formes et matières partagées ---------- */
 const G={box:new T.BoxGeometry(1,1,1),sph:new T.SphereGeometry(1,16,12),sphLo:new T.SphereGeometry(1,8,6),cyl:new T.CylinderGeometry(1,1,1,18),cone:new T.ConeGeometry(1,1,16),
-  plane:new T.PlaneGeometry(1,1),circle:new T.CircleGeometry(1,24),wheel:new T.CylinderGeometry(1,1,1,20)};
+  plane:new T.PlaneGeometry(1,1),circle:new T.CircleGeometry(1,24),tri:new T.ConeGeometry(1,1,3),wheel:new T.CylinderGeometry(1,1,1,20)};
 G.wheel.rotateZ(Math.PI/2);
 const mats={};
 function M(col,o={}){const k=col+JSON.stringify(o);return mats[k]||(mats[k]=new T.MeshStandardMaterial(Object.assign({color:col,roughness:.8,metalness:0},o)))}
@@ -191,16 +193,58 @@ function pile(mat,cx,cy,cz,lx,lz,r,layers,geo){
   const im=new T.InstancedMesh(geo||G.sphLo,mat,pos.length);const o=new T.Object3D();
   pos.forEach((p,i)=>{o.position.set(p[0]+(Math.random()-.5)*r*.2,p[1],p[2]+(Math.random()-.5)*r*.2);o.scale.setScalar(r*(.9+Math.random()*.15));o.updateMatrix();im.setMatrixAt(i,o.matrix)});
   im.receiveShadow=true;return im}
+const whiteM=new T.MeshStandardMaterial({color:'#fff',roughness:.5});
+function inst(geo,mat,list){const im=new T.InstancedMesh(geo,mat,list.length),o=new T.Object3D(),c=new T.Color();
+  list.forEach((d,i)=>{o.position.set(d[0],d[1],d[2]);o.rotation.set(0,d[6]||0,0);o.scale.set(d[3],d[4],d[5]);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(d[7]){c.set(d[7]);im.setColorAt(i,c)}});
+  if(im.instanceColor)im.instanceColor.needsUpdate=true;im.receiveShadow=true;return im}
 function priceTag(p,x,y,z){const s=new T.Sprite(new T.SpriteMaterial({map:priceT(p)}));s.position.set(x,y,z);s.scale.set(.5,.25,1);return s}
 
 const AWN=['#c8352b','#2f6fd6','#2e8b57','#f28c28','#7b3fa0','#d9a400'];
 const SKIN=['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac'];
 const SHIRT=['#2f6fd6','#c8352b','#2e8b57','#f28c28','#7b3fa0','#f4f4f4','#333','#e7c84b','#6b8e9b'];
 const pick=a=>a[Math.random()*a.length|0];
-const TYPES=[
-  {n:'fruits',s:'פירות'},{n:'veg',s:'ירקות'},{n:'spices',s:'תבלינים'},{n:'melon',s:'אבטיח'},{n:'juice',s:'מיץ טבעי'},
-  {n:'olives',s:'זיתים'},{n:'fish',s:'דגים'},{n:'nuts',s:'פיצוחים'},{n:'bakery',s:'בורקס'},{n:'halva',s:'חלבה'},{n:'flowers',s:'פרחים'},{n:'clothes',s:'בגדים'}
+const SIGNS={fruits:'פירות',veg:'ירקות',spices:'תבלינים',melon:'אבטיח',juice:'מיץ טבעי',olives:'זיתים',fish:'דגים',nuts:'פיצוחים',bakery:'מאפים',halva:'חלבה',flowers:'פרחים',clothes:'בגדים',
+  pita:'פיתה דרוזית',souvenirs:'מזכרות',gadgets:'אביזרים לטלפון',hummus:'חומוס',baklava:'בקלאווה',nargila:'נרגילות',falafel:'פלאפל',burika:'בוריקה'};
+/* Le vrai shouk HaCarmel, de la place Magen David (angle Allenby) jusqu'à Carmelit.
+   L = côté gauche (numéros impairs), R = côté droit (numéros pairs). Un tronçon = 8 mètres. */
+const LAYOUT=[
+  {L:'open',R:'open',x:'start',place:'Place Magen David, angle Allenby'},
+  {L:'pita',R:'clothes',place:'HaCarmel 1 : la pita druze'},
+  {L:'clothes',R:'gadgets'},
+  {L:'souvenirs',R:'clothes'},
+  {L:'clothes',R:'flowers'},
+  {L:'gadgets',R:'souvenirs'},
+  {L:'clothes',R:'clothes'},
+  {L:'hummus',R:'flowers',place:'HaCarmel 11 : le houmous déco synagogue'},
+  {L:{n:'nuts',s:'פירות יבשים · מאז 1935'},R:'parking',place:'HaCarmel 15 : fruits secs depuis 1935'},
+  {L:{n:'halva',s:'חלבה · מאז 1947'},R:'gadgets',place:'HaCarmel 17 : halva depuis 1947'},
+  {L:'spices',R:'clothes',place:'HaCarmel 19 : les épices'},
+  {L:{street:'מלן',lat:'Malan'},R:'souvenirs',place:'Coin de la rue Malan'},
+  {L:'baklava',R:'clothes',place:'HaCarmel 21 : baklava'},
+  {L:'nuts',R:'spices'},
+  {L:'nargila',R:'flowers',place:'HaCarmel 27 : narguilés'},
+  {L:'bakery',R:'nuts'},
+  {L:'spices',R:'halva'},
+  {L:'juice',R:'falafel'},
+  {L:{street:'רמב"ם',lat:'Rambam'},R:{street:'רמב"ם',lat:'Rambam'},x:'cart',place:'Rue Rambam : jus frais, falafel, sahlab'},
+  {L:'fruits',R:'veg',place:'Après Rambam : les fruits et légumes'},
+  {L:'veg',R:'fruits'},
+  {L:'fruits',R:'burika',place:'HaCarmel 42 : la burika'},
+  {L:'melon',R:'veg'},
+  {L:'veg',R:'fruits'},
+  {L:'olives',R:'fruits'},
+  {L:'fruits',R:'melon'},
+  {L:'veg',R:'olives'},
+  {L:'fruits',R:'veg'},
+  {L:'fish',R:'fruits'},
+  {L:'veg',R:'bakery'},
+  {L:'fruits',R:'veg'},
+  {L:'melon',R:'fruits'},
+  {L:'veg',R:'fish'},
+  {L:'fruits',R:'veg'},
+  {L:'open',R:'open',x:'carmelit',place:'Carmelit : la fin du shouk'}
 ];
+const LEN=LAYOUT.length;
 
 /* ---------- les marchandises sur l'étal ---------- */
 function goods(type,s){
@@ -239,7 +283,7 @@ function goods(type,s){
     g.add(priceTag('30',x-s*.3,y+1,0));
   }else if(type==='bakery'){
     g.add(mesh(G.box,M('#ffffff',{transparent:true,opacity:.18,roughness:.05}),x,y+.3,0,1,.6,6.2));
-    const tri=new T.ConeGeometry(1,1,3);const bm=M('#d99a3a',{roughness:.6}),rm=M('#6b3d22',{roughness:.7});
+    const tri=G.tri;const bm=M('#d99a3a',{roughness:.6}),rm=M('#6b3d22',{roughness:.7});
     for(let k=0;k<14;k++){const m=new T.Mesh(tri,bm);m.position.set(x+(k%2?.2:-.2),y+.06,-2.8+k*.42);m.scale.set(.16,.08,.12);m.rotation.y=k;g.add(m)}
     for(let k=0;k<14;k++)g.add(mesh(G.sph,rm,x+(k%2?-.2:.2),y+.07,-2.8+k*.42,.08,.05,.11));
     g.add(priceTag('25',x-s*.3,y+.85,0));
@@ -255,6 +299,51 @@ function goods(type,s){
     g.add(rot(mesh(G.cyl,M('#777',{metalness:.6}),x+s*.3,2.4,0,.03,6.4,.03),Math.PI/2,0,0));
     for(let k=0;k<9;k++)g.add(mesh(G.box,M(pick(SHIRT),{roughness:1}),x+s*.3,1.95,-2.9+k*.72,.06,.8,.55));
     for(let k=0;k<4;k++)g.add(mesh(G.box,M(pick(AWN),{roughness:1}),x-s*.15,y+.1,-2.4+k*1.6,.6,.2,.9));
+  }else if(type==='pita'){
+    g.add(mesh(G.sph,M('#3a3a3a',{metalness:.6,roughness:.4}),x,y+.05,-1.2,.5,.22,.5,true));
+    g.add(mesh(G.sphLo,new T.MeshBasicMaterial({color:'#ff7a2a'}),x,y+.02,-1.2,.46,.05,.46));
+    for(let k=0;k<9;k++)g.add(mesh(G.cyl,M('#e9cf9a',{roughness:.9}),x,y+.02+k*.025,1,.3,.02,.3));
+    g.add(mesh(G.cyl,M('#f5f1e6',{roughness:.4}),x-s*.25,y+.06,2.4,.18,.1,.18));
+    g.add(priceTag('15',x-s*.3,y+.7,1));
+  }else if(type==='souvenirs'){
+    const C=['#c8352b','#2f6fd6','#e7c84b','#2e8b57','#7b3fa0','#f28c28','#f4f4f4'],L=[],Hh=[];
+    for(let i=0;i<60;i++)L.push([x+(Math.random()-.5)*.9,y+.06,-3+Math.random()*6,.1,.12,.1,Math.random()*3,pick(C)]);
+    for(let i=0;i<18;i++)Hh.push([s*6.2,1.9+(i%3)*.32,-3+Math.floor(i/3)*1.2,.04,.22,.18,0,pick(C)]);
+    g.add(inst(G.box,whiteM,L));g.add(inst(G.box,whiteM,Hh));
+    g.add(priceTag('10',x-s*.3,y+.6,0));
+  }else if(type==='gadgets'){
+    g.add(mesh(G.box,M('#f2f2f2'),s*6.18,2.05,0,.05,1.3,6.4));
+    const C=['#111','#c8352b','#2f6fd6','#e7c84b','#f4a6c8','#2e8b57','#bbbbbb','#7b3fa0'],L=[],B=[];
+    for(let r=0;r<4;r++)for(let c=0;c<16;c++)L.push([s*6.13,1.55+r*.32,-3+c*.4,.03,.22,.12,0,pick(C)]);
+    for(let i=0;i<24;i++)B.push([x+(Math.random()-.5)*.8,y+.04,-3+Math.random()*6,.12,.06,.2,Math.random()*3,pick(['#111','#f4f4f4','#333'])]);
+    g.add(inst(G.box,whiteM,L));g.add(inst(G.box,whiteM,B));
+    g.add(priceTag('20',x-s*.3,y+.6,0));
+  }else if(type==='hummus'){
+    const B=[];for(let i=0;i<8;i++)B.push([x+(i%2?.2:-.2),y+.05,-2.6+Math.floor(i/2)*1.6,.2,.08,.2,0,'#e9d7b0']);g.add(inst(G.cyl,whiteM,B));
+    for(let i=0;i<8;i++)g.add(mesh(G.sphLo,M('#c0392b'),x+(i%2?.2:-.2),y+.1,-2.6+Math.floor(i/2)*1.6,.05,.02,.05));
+    for(const z of[-1.8,1.8]){g.add(mesh(G.cyl,M('#e8e4dc',{roughness:.5}),s*3.55,.75,z,.35,.04,.35,true));g.add(mesh(G.cyl,M('#666',{metalness:.5}),s*3.55,.37,z,.04,.74,.04));
+      for(const dz of[-.55,.55])g.add(mesh(G.box,M('#2f6fd6',{roughness:.6}),s*3.55,.42,z+dz,.35,.06,.35,true))}
+    g.add(mesh(G.box,M('#e8d9b5'),s*6.2,2.1,0,.06,1.7,5.4));
+    for(let k=0;k<3;k++){const z=-1.8+k*1.8;g.add(mesh(G.box,M('#2f5d8a',{roughness:.3}),s*6.15,1.95,z,.05,.9,.7));g.add(rot(mesh(G.cyl,M('#2f5d8a',{roughness:.3}),s*6.15,2.4,z,.35,.05,.35),0,0,Math.PI/2))}
+  }else if(type==='baklava'){
+    for(let k=0;k<4;k++){const z=-2.4+k*1.6;g.add(mesh(G.cyl,M('#c9a227',{metalness:.7,roughness:.3}),x,y+.03,z,.45,.05,.45));
+      const L=[];for(let i=0;i<5;i++)for(let j=0;j<5;j++)L.push([x-.3+i*.15,y+.09,z-.3+j*.15,.09,.06,.09,Math.PI/4,k%2?'#c98b2e':'#b5762a']);g.add(inst(G.box,whiteM,L));
+      g.add(inst(G.sphLo,whiteM,L.map(q=>[q[0],q[1]+.04,q[2],.025,.015,.025,0,'#7fb041'])))}
+    g.add(priceTag('50',x-s*.3,y+.7,0));
+  }else if(type==='nargila'){
+    ['#2f6fd6','#c8352b','#2e8b57','#7b3fa0','#e7c84b','#1fa3a3'].forEach((c,k)=>{const z=-2.7+k*1.08;
+      g.add(mesh(G.sph,M(c,{roughness:.1,transparent:true,opacity:.8}),x,y+.2,z,.18,.2,.18,true));
+      g.add(mesh(G.cyl,M('#c9a227',{metalness:.8,roughness:.25}),x,y+.75,z,.03,.9,.03,true));
+      g.add(mesh(G.cone,M('#8b4513'),x,y+1.25,z,.08,.12,.08));
+      const hose=mesh(G.cyl,M('#3a2a20'),x-s*.25,y+.45,z,.015,.7,.015);hose.rotation.z=s*.8;g.add(hose)});
+  }else if(type==='falafel'||type==='burika'){
+    g.add(mesh(G.box,M('#a9b2ba',{metalness:.7,roughness:.3}),x,y+.2,-2,.8,.4,1.2,true));
+    g.add(rot(mesh(G.plane,M('#7a5a1a',{roughness:.2,metalness:.3}),x,y+.41,-2,.7,1.1,1),-Math.PI/2,0,0));
+    if(type==='falafel')g.add(pile(M('#6b3f1d',{roughness:.8}),x,y,0,.8,1.2,.06,3));
+    else{const bm=M('#d9952e',{roughness:.5});for(let k=0;k<14;k++){const m=new T.Mesh(G.tri,bm);m.position.set(x+(k%2?.2:-.2),y+.06,-.6+Math.floor(k/2)*.32);m.scale.set(.2,.08,.15);m.rotation.y=k;g.add(m)}}
+    for(let k=0;k<6;k++)g.add(mesh(G.cyl,M('#e9cf9a'),x,y+.02+k*.03,1.6,.25,.025,.25));
+    ['#d7261e','#3f8a2f','#f5f1e6','#e9c53a'].forEach((c,k)=>g.add(mesh(G.cyl,M(c,{roughness:.7}),x+(k%2?.22:-.22),y+.05,2.4+Math.floor(k/2)*.5,.18,.1,.18)));
+    g.add(priceTag(type==='falafel'?'18':'20',x-s*.3,y+.7,0));
   }
   return g;
 }
@@ -265,6 +354,7 @@ function person(shirt,skin,hat){
   g.add(mesh(G.sph,M(skin,{roughness:.6}),0,1.62,0,.15,.17,.15,true));
   if(hat===1)g.add(mesh(G.sph,M('#222'),0,1.7,0,.155,.08,.155));
   if(hat===2)g.add(mesh(G.cyl,M('#2f6fd6'),0,1.76,0,.08,.02,.08));
+  if(hat===3){g.add(mesh(G.sph,M('#f7f7f2',{roughness:.9}),0,1.66,.03,.165,.185,.165));g.add(mesh(G.cyl,M('#f7f7f2',{roughness:.9}),0,1.3,.08,.17,.6,.1))}
   return g;
 }
 
@@ -282,13 +372,13 @@ function makeStall(s){
   g.userData={awn,sign,goods:null,vendor:null,s};
   return g;
 }
-function dressStall(g){
-  const u=g.userData,t=pick(TYPES);
+function dressStall(g,e){
+  const u=g.userData,n=typeof e==='string'?e:e.n,label=(typeof e==='object'&&e.s)||SIGNS[n];
   u.awn.material.map=awningT(pick(AWN));u.awn.material.needsUpdate=true;
-  u.sign.material.map=signT(t.s);u.sign.material.needsUpdate=true;
+  u.sign.material.map=signT(label);u.sign.material.needsUpdate=true;
   if(u.goods)g.remove(u.goods);if(u.vendor)g.remove(u.vendor);
-  u.goods=goods(t.n,u.s);g.add(u.goods);
-  if(Math.random()<.85){u.vendor=person(pick(SHIRT),pick(SKIN),Math.random()<.35?1:Math.random()<.3?2:0);u.vendor.position.set(u.s*5.65,0,(Math.random()-.5)*4);u.vendor.rotation.y=-u.s*Math.PI/2;g.add(u.vendor)}
+  u.goods=goods(n,u.s);g.add(u.goods);
+  if(n==='pita'||Math.random()<.85){u.vendor=person(pick(SHIRT),pick(SKIN),n==='pita'?3:Math.random()<.35?1:Math.random()<.3?2:0);u.vendor.position.set(u.s*5.65,0,(Math.random()-.5)*4);u.vendor.rotation.y=-u.s*Math.PI/2;g.add(u.vendor)}
   else u.vendor=null;
 }
 
@@ -320,36 +410,103 @@ function makeBulbs(){
   const wire=mesh(G.cyl,M('#222'),0,5.1,0,.01,9,.01);wire.rotation.z=Math.PI/2;g.add(wire);return g;
 }
 
-/* ---------- l'entrée du shouk et la rue Allenby ---------- */
+/* ---------- décors spéciaux : entrée, rues, parking, chariot, Carmelit ---------- */
 const startDeco=new T.Group();scene.add(startDeco);
-{
-  const ban=tex(1024,192,(g,w,h)=>{g.fillStyle='#c8352b';g.fillRect(0,0,w,h);g.fillStyle='#fbf6ee';g.fillRect(14,14,w-28,h-28);heb(g,'שוק הכרמל',w/2,h/2+6,'800 120px Rubik, sans-serif','#c8352b')});
-  const b=mesh(G.box,[M('#c8352b'),M('#c8352b'),M('#c8352b'),M('#c8352b'),new T.MeshStandardMaterial({map:ban}),new T.MeshStandardMaterial({map:ban})],0,5,-7,8.6,1.6,.15,true);startDeco.add(b);
-  for(const x of[-4.3,4.3])startDeco.add(mesh(G.cyl,M('#444',{metalness:.5}),x,2.6,-7,.08,5.2,.08,true));
-  const st=tex(512,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#1d4fa3';g.fillRect(12,12,w-24,h-24);heb(g,'אלנבי',w/2,96,'800 84px Rubik, sans-serif','#fff');g.font='600 54px Rubik, sans-serif';g.fillStyle='#fff';g.textAlign='center';g.fillText('Allenby',w/2,190)});
-  startDeco.add(mesh(G.cyl,M('#666',{metalness:.5}),-3.4,1.4,3,.05,2.8,.05,true));
-  startDeco.add(rot(mesh(G.plane,new T.MeshStandardMaterial({map:st,side:T.DoubleSide}),-3.4,2.9,3,1.5,.75,1),0,.35,0));
+const signTexC={};
+function signTex(he,lat){const k=he+lat;return signTexC[k]||(signTexC[k]=tex(512,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#1d4fa3';g.fillRect(12,12,w-24,h-24);
+  heb(g,he,w/2,96,'800 84px Rubik, sans-serif','#fff',w-60);if(lat){g.font='600 54px Rubik, sans-serif';g.fillStyle='#fff';g.textAlign='center';g.fillText(lat,w/2,190)}}))}
+function streetSign(he,lat,x,z,ry){
+  const g=new T.Group();
+  g.add(mesh(G.cyl,M('#666',{metalness:.5}),x,1.4,z,.05,2.8,.05,true));
+  g.add(rot(mesh(G.plane,new T.MeshStandardMaterial({map:signTex(he,lat),side:T.DoubleSide}),x,2.9,z,1.5,.75,1),0,ry,0));
+  return g;
+}
+const banC={};
+function banner(he,lat,z){
+  const t=banC[he]||(banC[he]=tex(1024,192,(g,w,h)=>{g.fillStyle='#c8352b';g.fillRect(0,0,w,h);g.fillStyle='#fbf6ee';g.fillRect(14,14,w-28,h-28);
+    heb(g,he,lat?w/2+150:w/2,h/2+6,'800 110px Rubik, sans-serif','#c8352b',lat?560:w-60);if(lat){g.font='700 64px Rubik, sans-serif';g.fillStyle='#2b1a10';g.textAlign='center';g.textBaseline='middle';g.fillText(lat,220,h/2+6)}}));
+  const g=new T.Group(),fm=new T.MeshStandardMaterial({map:t}),rm=M('#c8352b');
+  g.add(mesh(G.box,[rm,rm,rm,rm,fm,fm],0,5,z,8.6,1.6,.15,true));
+  for(const x of[-4.3,4.3])g.add(mesh(G.cyl,M('#444',{metalness:.5}),x,2.6,z,.08,5.2,.08,true));
+  return g;
+}
+const sideGroundM=new T.MeshStandardMaterial({color:'#77716a',roughness:.95});
+function sideStreet(s,he,lat){
+  const g=new T.Group();
+  g.add(rot(mesh(G.plane,sideGroundM,s*17,.01,0,21,6.4,1),-Math.PI/2,0,0));
+  for(const z of[-4.6,4.6]){const f=new T.MeshStandardMaterial({map:pick(FACADES),roughness:.95}),w=M('#e2d3b8');
+    g.add(mesh(G.box,[w,w,w,w,z<0?f:w,z<0?w:f],s*18,6,z,21,12,2.8))}
+  g.add(streetSign(he,lat,s*4.1,3.3,s>0?-.4:.4));
+  return g;
+}
+const parkT=tex(512,256,(g,w,h)=>{g.fillStyle='#1d4fa3';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='800 170px Rubik, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('P',110,135);
+  heb(g,'חניון',345,100,'800 76px Rubik, sans-serif','#fff');g.font='600 38px Rubik, sans-serif';g.fillStyle='#fff';g.fillText('HaCarmel 16',345,190)});
+const barT=tex(128,16,(g,w)=>{for(let x=0;x<w;x+=32){g.fillStyle='#d7261e';g.fillRect(x,0,16,16);g.fillStyle='#fff';g.fillRect(x+16,0,16,16)}});
+function parkingFront(s){
+  const g=new T.Group();
+  g.add(mesh(G.box,M('#1f1c1a'),s*6.3,1.6,0,.3,3.2,5));
+  g.add(rot(mesh(G.plane,new T.MeshStandardMaterial({map:parkT}),s*4.4,3.4,0,2,1,1),0,s*(-Math.PI/2+.65),0));
+  g.add(mesh(G.box,new T.MeshStandardMaterial({map:barT}),s*5,1,0,.08,.08,4,true));
+  g.add(mesh(G.box,M('#e5e5e5'),s*5,.5,2.2,.3,1,.3,true));
+  return g;
+}
+const cartSignT=tex(512,128,(g,w,h)=>{g.fillStyle='#fbf6ee';g.fillRect(0,0,w,h);heb(g,'סחלב · מלבי',w/2,h/2+4,'800 64px Rubik, sans-serif','#c8352b',w-40)});
+function cart(){
+  const g=new T.Group(),x=-3.5;
+  g.add(mesh(G.box,M('#2a9d8f',{roughness:.5}),x,.85,0,.8,.6,1.3,true));
+  for(const z of[-.45,.45])g.add(mesh(G.wheel,M('#222'),x+.45,.3,z,.06,.3,.3));
+  g.add(mesh(G.cyl,M('#b87333',{metalness:.8,roughness:.3}),x,1.35,-.3,.25,.4,.25,true));
+  for(let k=0;k<3;k++)g.add(mesh(G.cyl,M('#f5f1e6'),x-.15+k*.15,1.2,.35,.06,.1,.06));
+  g.add(mesh(G.cyl,M('#888'),x,1.9,0,.03,1.4,.03));
+  g.add(mesh(G.cone,M('#f4efe6',{side:T.DoubleSide}),x,2.7,0,1,.5,1,true));
+  g.add(rot(mesh(G.plane,new T.MeshStandardMaterial({map:cartSignT,side:T.DoubleSide}),x+.42,.95,0,1.2,.3,1),0,Math.PI/2,0));
+  const v=person(pick(SHIRT),pick(SKIN),1);v.position.set(x-.7,0,0);v.rotation.y=Math.PI/2;g.add(v);
+  return g;
+}
+const busT=tex(512,128,(g,w,h)=>{g.fillStyle='#f4f4f4';g.fillRect(0,0,w,h);g.fillStyle='#1d6fb8';g.fillRect(0,92,w,14);g.fillStyle='#22303d';for(let x=20;x<w-30;x+=60)g.fillRect(x,18,48,56)});
+function carmelit(){
+  const g=new T.Group();
+  g.add(banner('כרמלית','Carmelit',3));
+  const bus=new T.Group(),bm=new T.MeshStandardMaterial({map:busT,roughness:.4}),wm=M('#f4f4f4',{roughness:.4});
+  bus.add(mesh(G.box,[bm,bm,wm,wm,wm,wm],0,1.75,0,2.5,3,10,true));
+  for(const z of[-3.5,3.5])for(const x of[-1.25,1.25])bus.add(mesh(G.wheel,M('#111'),x,.5,z,.3,.5,.5));
+  bus.position.set(5.2,0,-3);g.add(bus);
+  g.add(mesh(G.box,M('#9fb7c7',{transparent:true,opacity:.5,roughness:.1}),-5.6,1.3,-1,.1,2.2,3,true));
+  g.add(mesh(G.box,M('#555',{metalness:.5}),-5.1,2.5,-1,1.1,.08,3.2,true));
+  g.add(streetSign('תחנה מרכזית כרמלית','Carmelit',-3.6,1.5,.4));
+  for(const [px,pz] of[[-5.3,-3.6],[-5.4,2.6]]){g.add(mesh(G.cyl,M('#8a6a45',{roughness:1}),px,2.6,pz,.15,5.2,.15,true));
+    for(let k=0;k<7;k++){const a=k/7*Math.PI*2,f=mesh(G.cone,M('#2f7d3a',{roughness:.9}),px+Math.cos(a)*.8,5.1,pz+Math.sin(a)*.8,.22,1.8,.1,true);f.rotation.set(Math.sin(a)*1.25,0,-Math.cos(a)*1.25);g.add(f)}}
+  return g;
 }
 
-/* ---------- les tronçons de rue qui se répètent ---------- */
+/* ---------- les tronçons de rue, placés comme dans le vrai shouk ---------- */
 const segs=[];
+const TARP=['#2f6fd6','#f2f2f2','#2e8b57','#f28c28','#c8352b'];
+function dressSeg(g,k){
+  const u=g.userData,e=LAYOUT[k%LEN];u.k=k;g.position.z=-14-k*SEG;
+  while(u.ex.children.length)u.ex.remove(u.ex.children[0]);
+  for(const [side,sd,stall,bld] of[[e.L,-1,u.L,u.bL],[e.R,1,u.R,u.bR]]){
+    const street=typeof side==='object'&&side.street;
+    stall.visible=!(side==='open'||side==='parking'||street);bld.visible=!street;
+    if(stall.visible)dressStall(stall,side);
+    if(side==='parking')u.ex.add(parkingFront(sd));
+    if(street)u.ex.add(sideStreet(sd,side.street,side.lat));
+  }
+  if(e.x==='start'){u.ex.add(banner('שוק הכרמל','',3.5));u.ex.add(streetSign('אלנבי','Allenby',-3.4,3.8,.35));u.ex.add(streetSign('כיכר מגן דוד','Magen David',3.4,3.8,-.35))}
+  if(e.x==='cart')u.ex.add(cart());
+  if(e.x==='carmelit')u.ex.add(carmelit());
+  const open=e.x==='start'||e.x==='carmelit';
+  u.tarp.visible=!open&&Math.random()<.85;u.bl.visible=!open;
+  if(u.tarp.visible)u.tarp.material.color.set(pick(TARP));
+}
 for(let i=0;i<NSEG;i++){
-  const g=new T.Group();const L=makeStall(-1),R=makeStall(1);dressStall(L);dressStall(R);
-  g.add(L,R,makeBuilding(-1),makeBuilding(1));
-  const tarp=makeTarp();g.add(tarp);const bl=makeBulbs();g.add(bl);
-  g.userData={L,R,tarp,bl};
-  g.position.z=-14-i*SEG;
-  if(i<1){L.visible=R.visible=tarp.visible=bl.visible=false}
-  scene.add(g);segs.push(g);
+  const g=new T.Group(),L=makeStall(-1),R=makeStall(1),bL=makeBuilding(-1),bR=makeBuilding(1),ex=new T.Group();
+  const tarp=makeTarp(),bl=makeBulbs();g.add(L,R,bL,bR,ex,tarp,bl);
+  g.userData={L,R,bL,bR,ex,tarp,bl,k:i};dressSeg(g,i);scene.add(g);segs.push(g);
 }
-function recycle(g){
-  g.position.z-=NSEG*SEG;const u=g.userData;
-  u.L.visible=u.R.visible=true;dressStall(u.L);dressStall(u.R);
-  u.tarp.visible=Math.random()<.8;u.bl.visible=true;
-  if(u.tarp.visible)u.tarp.material.color.set(pick(['#2f6fd6','#f2f2f2','#2e8b57','#f28c28','#c8352b']));
-}
+function recycle(g){dressSeg(g,g.userData.k+NSEG)}
 /* immeubles devant le shouk (place Magen David) */
-for(let i=0;i<3;i++){const z=2-i*SEG;for(const s of[-1,1]){const b=makeBuilding(s);b.position.z=z;startDeco.add(b)}}
+for(let i=0;i<2;i++){const z=2-i*SEG;for(const s of[-1,1]){const b=makeBuilding(s);b.position.z=z;startDeco.add(b)}}
 
 const floorM=new T.MeshStandardMaterial({map:asphaltT,roughness:.95});
 const floor=new T.Mesh(new T.PlaneGeometry(14,240),floorM);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
@@ -421,7 +578,7 @@ const pigeons=[];
 function pigeonMesh(){const g=new T.Group();g.add(mesh(G.sph,M('#8c93a3'),0,.12,0,.09,.08,.14,true));g.add(mesh(G.sph,M('#6d7484'),0,.22,-.1,.05,.05,.05));g.add(mesh(G.sphLo,M('#5aa58a'),0,.18,-.08,.04,.03,.04));return g}
 
 /* ---------- état du jeu ---------- */
-let st='ready',best=0,speed,dist,bonus,lane,kx,kz,hearts,inv,boost,spin,obs=[],items=[],shouts=[],nextSpawn,mile,shake=0,t=0,overAt=0,dusk=0,shoutTimer=0,pigT=0;
+let st='ready',best=0,speed,dist,bonus,lane,kx,kz,hearts,inv,boost,spin,obs=[],items=[],shouts=[],nextSpawn,mile,shake=0,t=0,overAt=0,dusk=0,shoutTimer=0,pigT=0,curK=-99,lap=1;
 const WORDS=['Yalla ! יאללה','Sababa ! סבבה','Achla ! אחלה','Shabbat shalom ! שבת שלום','Kol hakavod !','Wow !'];
 const SHOUTS=[['חמש שקל!',1],['Yalla yalla !',0],['אבטיח!',1],['מבצע!',1],['Tout à 10 ₪ !',0],['בוא בוא!',1],['בורקס חם!',1],['טעם טעם!',1],['Goûte, goûte !',0],['Sababa !',0],['עגבניות!',1]];
 const LEX=[['רימון','rimon','grenade'],['אבטיח','avati\'akh','pastèque'],['חמש שקל','khamesh shekel','cinq shekels'],['מבצע','mivtsa','promo'],['פיצוחים','pitzuchim','graines à grignoter'],['חלבה','halva','pâte de sésame sucrée'],['שבת שלום','shabbat shalom','bon shabbat'],['טעם טעם','ta\'am ta\'am','goûte, goûte'],['יאללה','yalla','allez, on y va']];
@@ -432,7 +589,7 @@ function reset(){
   speed=13;dist=0;bonus=0;lane=1;kx=0;kz=0;hearts=3;inv=0;boost=0;spin=0;mile=1000;dusk=0;
   for(const o of obs)scene.remove(o.g);for(const it of items)scene.remove(it.g);for(const s of shouts)scene.remove(s.sp);for(const p of pigeons)scene.remove(p.g);
   obs=[];items=[];shouts=[];pigeons.length=0;nextSpawn=-45;
-  segs.forEach((g,i)=>{g.position.z=-14-i*SEG;if(i<1){const u=g.userData;u.L.visible=u.R.visible=u.tarp.visible=u.bl.visible=false}});
+  segs.forEach((g,i)=>dressSeg(g,i));curK=-99;lap=1;$('place').style.opacity=0;
   walkers.forEach(p=>p.position.z=-10-Math.random()*AHEAD);
   updHud();
 }
@@ -454,6 +611,7 @@ function engine(on){
 /* ---------- HUD ---------- */
 const heartSvg=c=>`<svg viewBox="0 0 24 24"><path fill="${c}" d="M12 21s-7.5-4.6-10-9.5C.4 8.2 2.3 4 6.3 4c2.3 0 3.8 1.3 4.7 2.6C11.9 5.3 13.4 4 15.7 4c4 0 5.9 4.2 4.3 7.5C19.5 16.4 12 21 12 21z"/></svg>`;
 function updHud(){$('hearts').innerHTML=[0,1,2].map(k=>heartSvg(k<hearts?'#ff3b3b':'#ffffff55')).join('');$('rec').textContent='Record '+best}
+function showPlace(txt){const p=$('place');p.textContent=txt;p.style.opacity=1;clearTimeout(showPlace.t);showPlace.t=setTimeout(()=>p.style.opacity=0,2800)}
 function say(txt){const m=$('msg');m.textContent=txt;m.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>m.style.opacity=0,1500)}
 const v3=new T.Vector3();
 function pop(txt,x,y,z,col){v3.set(x,y,z).project(camera);const d=document.createElement('div');d.className='pop';d.textContent=txt;d.style.color=col||'#fff';
@@ -499,6 +657,8 @@ function step(dt){
       else{const b=boost>0?20:10;bonus+=b;pop('+'+b,kx,1.4,kz,'#ffc94d');beep(880,.08,1.4,'triangle',.06)}}}
   items=items.filter(it=>{const keep=!it.got&&it.g.position.z<kz+6;if(!keep)scene.remove(it.g);return keep});
   for(const g of segs)if(g.position.z>kz+SEG+6)recycle(g);
+  const kk=Math.round((-14-kz)/SEG);
+  if(kk!==curK){curK=kk;if(kk>=0){const e=LAYOUT[kk%LEN];if(e.place)showPlace(e.place);if(kk>0&&kk%LEN===0){lap++;say('Tour '+lap+' ! Retour à Allenby')}}}
   for(const p of walkers){p.position.z+=p.userData.v*dt;if(p.position.z>kz+6||p.position.z<kz-AHEAD-10){p.position.z=kz-AHEAD+Math.random()*12;p.position.x=(Math.random()<.5?-1:1)*(3.3+Math.random()*.4)}}
   shoutTimer-=dt;if(shoutTimer<=0){shoutTimer=1.4+Math.random()*1.6;const S=pick(SHOUTS),sp=new T.Sprite(new T.SpriteMaterial({map:shoutT(S[0],S[1]),transparent:true,depthWrite:false}));
     const s=Math.random()<.5?-1:1;sp.position.set(s*4.3,4.3,kz-22-Math.random()*20);sp.scale.set(2.6,.82,1);scene.add(sp);shouts.push({sp,t:2.4})}
