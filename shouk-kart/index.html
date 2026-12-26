@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shouk Kart</title>
-<meta name="claude:search" content="Shouk Kart : course de kart en 3D plein écran dans le vrai shouk HaCarmel de Tel Aviv, de l'angle d'Allenby jusqu'à Carmelit. Les stands sont 36 vraies photos libres du marché (Wikimedia Commons). Le sol, les murs, la lumière et les objets (caisses, cartons, grenades, bananes, chaises en plastique, sacs poubelle) sont des scans 3D réalistes Poly Haven. Toit en acier, kart de course avec pilote casqué, passants, brouhaha. Flèches gauche/droite ou toucher l'écran. Avec crédits des photographes.">
+<meta name="claude:search" content="Shouk Kart : course de kart en 3D plein écran dans le vrai shouk HaCarmel de Tel Aviv, de l'angle d'Allenby jusqu'à Carmelit. Stands en 36 vraies photos libres (Wikimedia Commons), objets scannés Poly Haven (caisses, grenades, bananes, chaises, sacs), vrai bitume et lumière réaliste. Passants animés qui marchent avec leurs courses et vendeurs qui parlent avec les mains (Quaternius). Kart de course avec pilote casqué. Flèches gauche/droite ou toucher l'écran. Crédits des photographes inclus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
@@ -113,6 +113,7 @@ h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:800;letter-
 <li><a href="https://commons.wikimedia.org/wiki/File:Carmel_market08.jpg" target="_blank" rel="noopener">Carmel market08</a> : Юкатан, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></li>
 <li><a href="https://commons.wikimedia.org/wiki/File:Shuk_hacarmel_mobile_cases_collection.jpg" target="_blank" rel="noopener">Shuk hacarmel mobile cases collection</a> : טבעת-זרם, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></li>
       <li>Objets 3D scannés (caisses, cartons, grenades, bananes, citrons, pommes, paniers, chaises, sacs), matériaux du sol et des murs, et lumière : <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+      <li>Passants et vendeurs animés : Universal Animation Library par <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
       </ul>
     </details>
   </div>
@@ -134,6 +135,7 @@ h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:800;letter-
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -179,6 +181,33 @@ if(T.GLTFLoader){const gl=new T.GLTFLoader();
   for(const n of['plastic_crate_01','cardboard_box_01','wooden_crate_02','food_pomegranate_01','bananas','lemon','food_apple_01','plastic_monobloc_chair_01','trashbag','wicker_basket_01'])
     gl.load('models/'+n+'/'+n+'.gltf',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=4}});MODELS[n]=g.scene;
       segs.forEach(sg=>{if(sg.userData.k!=null&&sg.userData.L)dressProps(sg)})},undefined,()=>{})}
+/* ---------- vrais humains animés (Quaternius, CC0) : ils marchent et parlent avec les mains ---------- */
+let PEOPLE=null;const peopleMx=new Set();
+const PAL=[/* peau, cheveux, haut, pantalon, chaussures, manches courtes ? */
+  ['#e0ac69','#2b1d12','#f4f4f2','#2d3a4f','#ddd',1],['#c68642','#151515','#2f6fd6','#3b3b3b','#222',1],['#f1c27d','#5a3a1e','#c8352b','#1f2a44','#f2f2f2',0],
+  ['#8d5524','#0d0d0d','#e8d9b0','#5a4a3a','#333',1],['#ffdbac','#a0522d','#2e8b57','#2b2b2b','#fff',1],['#e0ac69','#111','#111','#30425f','#eee',0],
+  ['#c68642','#3b2414','#f28c28','#3a3a3a','#222',1],['#f1c27d','#d8c49a','#7a4fa0','#e8e2d0','#a33',1],['#8d5524','#111','#ffffff','#1c1c1c','#111',0],
+  ['#ffdbac','#6b4423','#9fc5e8','#43536b','#ddd',1],['#e0ac69','#999','#5d4037','#2d2d2d','#3e2723',0],['#c68642','#222','#e74c3c','#24344d','#fafafa',1]];
+let peopleGeos=null;
+function peopleVariants(){/* on colorie le mannequin par zones : tête, cheveux, haut, bas, chaussures */
+  peopleGeos=PAL.map(pl=>{const out=[];PEOPLE.scene.traverse(o=>{if(!o.isSkinnedMesh)return;const g=o.geometry.clone(),P=g.attributes.position,n=P.count,c=new Float32Array(n*3),col=new T.Color();
+    for(let i=0;i<n;i++){const x=Math.abs(P.getX(i)),y=P.getY(i),z=P.getZ(i);let k;
+      if(y>1.71||(y>1.56&&z<-.03))k=1;else if(y>1.47)k=0;else if(x>.72)k=0;else if(x>.42)k=pl[5]?0:2;else if(y>.93)k=2;else if(y>.085)k=3;else k=4;
+      col.set(pl[k]).convertSRGBToLinear();c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b}
+    g.setAttribute('color',new T.BufferAttribute(c,3));out.push(g)});return out});
+}
+const humanM=new T.MeshStandardMaterial({vertexColors:true,roughness:.82,skinning:true,envMapIntensity:.7});
+function human(clip,pi){
+  if(!PEOPLE||!T.SkeletonUtils)return null;
+  const c=T.SkeletonUtils.clone(PEOPLE.scene);let i=0;const geos=peopleGeos[pi==null?Math.random()*PAL.length|0:pi];
+  c.traverse(o=>{if(o.isSkinnedMesh){o.geometry=geos[i++]||o.geometry;o.material=humanM;o.castShadow=true;o.frustumCulled=false}});
+  const mx=new T.AnimationMixer(c),cl=PEOPLE.animations.find(a=>a.name===clip)||PEOPLE.animations[0];
+  const ac=mx.clipAction(cl);ac.play();ac.time=Math.random()*cl.duration;c.userData.mx=mx;c.userData.ac=ac;peopleMx.add(c);
+  c.scale.setScalar(.92+Math.random()*.14);
+  return c;
+}
+function dropHumans(root){root.traverse(o=>{if(o.userData&&o.userData.mx)peopleMx.delete(o)})}
+if(T.GLTFLoader)new T.GLTFLoader().load('models/people/passant.gltf',g=>{PEOPLE=g;peopleVariants();upgradeWalkers();segs.forEach(sg=>{if(sg.userData.L)dressProps(sg)})},undefined,()=>{});
 function model(n,sc,x,y,z,ry){const m=MODELS[n];if(!m)return null;const c=m.clone();c.scale.setScalar(sc);c.position.set(x,y,z);c.rotation.y=ry||0;return c}
 
 
@@ -446,7 +475,7 @@ function makeStall(s){
   return g;
 }
 function stallProps(g,s){
-  if(g.userData.props){g.remove(g.userData.props);g.userData.props=null}
+  if(g.userData.props){dropHumans(g.userData.props);g.remove(g.userData.props);g.userData.props=null}
   if(!MODELS.plastic_crate_01)return;
   const P=new T.Group();g.userData.props=P;g.add(P);
   const add=m=>{if(m)P.add(m)};
@@ -456,6 +485,8 @@ function stallProps(g,s){
     else if(r<.65)add(model('wicker_basket_01',2,x,0,z,Math.random()*3));
     else if(r<.78)add(model('plastic_monobloc_chair_01',1,x+s*.2,0,z,-s*Math.PI/2+(Math.random()-.5)*.6));
     else if(r<.86)add(model('trashbag',1.2,x,0,z,Math.random()*6))}
+  /* un vendeur devant son étal, qui parle aux clients */
+  if(PEOPLE&&Math.random()<.7){const v=human(Math.random()<.65?'Idle_Talking_Loop':'Idle_Loop');if(v){v.position.set(s*(3.75+Math.random()*.2),0,(Math.random()<.5?-1:1)*(.3+Math.random()*.6));v.rotation.y=-s*Math.PI/2+(Math.random()-.5)*.8;P.add(v)}}
   /* fruits posés devant les photos */
   for(const z of[-2,2]){const fr=pick(['food_pomegranate_01','food_apple_01','lemon','bananas']);const base=model('wooden_crate_02',1.1,s*3.95,0,z,0);if(!base)continue;add(base);
     for(let i=0;i<6;i++)add(model(fr,fr==='bananas'?1.6:1.4,s*(3.85+(i%2)*.2),.5,z-.45+((i/2)|0)*.45,Math.random()*6))}
@@ -474,7 +505,7 @@ function dressStall(g,e){
     u.panels.forEach((pl,i)=>{const k=ph[(first+i)%ph.length];pl.material.map=photoT(k);pl.material.needsUpdate=true;pl.visible=true});
     stallProps(g,u.s);return;
   }
-  u.panels.forEach(pl=>pl.visible=false);if(u.props){g.remove(u.props);u.props=null}
+  u.panels.forEach(pl=>pl.visible=false);if(u.props){dropHumans(u.props);g.remove(u.props);u.props=null}
   u.goods=goods(n,u.s);g.add(u.goods);
   if(n==='pita'||Math.random()<.85){u.vendor=person(pick(SHIRT),pick(SKIN),n==='pita'?3:Math.random()<.35?1:Math.random()<.3?2:0);u.vendor.position.set(u.s*5.65,0,(Math.random()-.5)*4);u.vendor.rotation.y=-u.s*Math.PI/2;g.add(u.vendor)}
   else u.vendor=null;
@@ -756,6 +787,18 @@ for(let i=0;i<18;i++){const p=person(pick(SHIRT),pick(SKIN),Math.random()<.25?1:
   else if(Math.random()<.4){p.add(mesh(G.box,obsMats.tartan,.42,.42,.15,.24,.42,.2));p.add(mesh(G.cyl,M('#333'),.42,.75,.15,.015,.5,.015))}
   const s=Math.random()<.5?-1:1;p.position.set(s*(3.3+Math.random()*.4),0,-10-Math.random()*AHEAD);p.userData={v:(Math.random()-.5)*2.4,ph:Math.random()*6};
   p.rotation.y=p.userData.v>0?Math.PI:0;scene.add(p);walkers.push(p)}
+function upgradeWalkers(){/* on remplace les bonshommes en blocs par de vrais humains animés */
+  walkers.forEach((p,i)=>{let v=p.userData.v;const idle=Math.abs(v)<.35;if(idle)v=0;
+    const h=human(idle?'Idle_Talking_Loop':'Walk_Loop');if(!h)return;
+    h.position.copy(p.position);h.rotation.y=idle?(p.position.x>0?-Math.PI/2:Math.PI/2)+(Math.random()-.5):v>0?0:Math.PI;
+    h.userData.v=v;h.userData.ph=p.userData.ph;h.userData.h=true;if(!idle)h.userData.ac.timeScale=Math.max(.7,Math.abs(v)/1.15);
+    /* un sac de courses dans la main */
+    if(Math.random()<.55){const hand=h.getObjectByName('DEF-hand.R');if(hand){const bag=new T.Mesh(G.box,new T.MeshStandardMaterial({color:pick(['#f4f4f4','#e8e2d0','#2f6fd6','#111']),roughness:.6,transparent:true,opacity:.93}));
+      bag.scale.set(.24,.3,.12);bag.position.set(0,.22,0);bag.castShadow=true;hand.add(bag)}}
+    /* une kippa ou une casquette sur la tête */
+    const head=h.getObjectByName('DEF-head');if(head&&Math.random()<.3){const kp=new T.Mesh(G.sph,new T.MeshStandardMaterial({color:pick(['#111','#1d3557','#f2f2f2']),roughness:.8}));kp.scale.set(.075,.025,.075);kp.position.set(0,.2,-.02);head.add(kp)}
+    scene.remove(p);scene.add(h);walkers[i]=h});
+}
 const pigeons=[];
 function pigeonMesh(){const g=new T.Group();g.add(mesh(G.sph,M('#8c93a3'),0,.12,0,.09,.08,.14,true));g.add(mesh(G.sph,M('#6d7484'),0,.22,-.1,.05,.05,.05));g.add(mesh(G.sphLo,M('#5aa58a'),0,.18,-.08,.04,.03,.04));return g}
 
@@ -850,7 +893,7 @@ function step(dt){
   for(const g of segs)if(g.position.z>kz+SEG+6)recycle(g);
   const kk=Math.round((-14-kz)/SEG);
   if(kk!==curK){curK=kk;if(kk>=0){const e=LAYOUT[kk%LEN];if(e.place)showPlace(e.place);if(kk>0&&kk%LEN===0){lap++;say('Tour '+lap+' ! Retour à Allenby')}}}
-  for(const p of walkers){p.position.z+=p.userData.v*dt;if(p.position.z>kz+6||p.position.z<kz-AHEAD-10){p.position.z=kz-AHEAD+Math.random()*12;p.position.x=(Math.random()<.5?-1:1)*(3.3+Math.random()*.4)}}
+  for(const p of walkers){p.position.z+=p.userData.v*dt;if(p.position.z>kz+6||p.position.z<kz-AHEAD-10){p.position.z=kz-AHEAD+Math.random()*12;p.position.x=(Math.random()<.5?-1:1)*(3.3+Math.random()*.4);if(p.userData.h&&!p.userData.v)p.rotation.y=(p.position.x>0?-Math.PI/2:Math.PI/2)+(Math.random()-.5)}}
   shoutTimer-=dt;if(shoutTimer<=0){shoutTimer=1.4+Math.random()*1.6;const S=pick(SHOUTS),sp=new T.Sprite(new T.SpriteMaterial({map:shoutT(S[0],S[1]),transparent:true,depthWrite:false}));
     const s=Math.random()<.5?-1:1;sp.position.set(s*4.3,4.3,kz-22-Math.random()*20);sp.scale.set(2.6,.82,1);scene.add(sp);shouts.push({sp,t:2.4})}
   for(const s of shouts){s.t-=dt;s.sp.material.opacity=Math.min(1,s.t*1.5)}
@@ -889,7 +932,8 @@ function render(dt){
   kart.visible=!(inv>0&&boost<=0&&Math.floor(inv*12)%2);
   flame.visible=boost>0;flame.scale.y=.4+Math.random()*.3;
   // walkers animation
-  for(const p of walkers){const a=Math.sin(t*7+p.userData.ph)*.38*(Math.abs(p.userData.v)>.2?1:0);p.children[0].rotation.x=a;p.children[1].rotation.x=-a;p.children[2].rotation.x=-a*.8;p.children[3].rotation.x=a*.5}
+  for(const h of peopleMx)h.userData.mx.update(dt);
+  for(const p of walkers){if(p.userData.h)continue;const a=Math.sin(t*7+p.userData.ph)*.38*(Math.abs(p.userData.v)>.2?1:0);p.children[0].rotation.x=a;p.children[1].rotation.x=-a;p.children[2].rotation.x=-a*.8;p.children[3].rotation.x=a*.5}
   // camera
   const portrait=camera.aspect<1;
   const fov=(portrait?78:62)+(boost>0?10:0);camera.fov+=(fov-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();
