@@ -113,7 +113,7 @@ h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:800;letter-
 <li><a href="https://commons.wikimedia.org/wiki/File:Carmel_market08.jpg" target="_blank" rel="noopener">Carmel market08</a> : Юкатан, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></li>
 <li><a href="https://commons.wikimedia.org/wiki/File:Shuk_hacarmel_mobile_cases_collection.jpg" target="_blank" rel="noopener">Shuk hacarmel mobile cases collection</a> : טבעת-זרם, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></li>
       <li>Objets 3D scannés (caisses, cartons, grenades, bananes, citrons, pommes, paniers, chaises, sacs), matériaux du sol et des murs, et lumière : <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
-      <li>Passants et vendeurs animés : Universal Animation Library par <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+      <li>Passants, passantes et vendeurs animés : Universal Animation Library 1 et 2 par <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
       </ul>
     </details>
   </div>
@@ -188,26 +188,39 @@ const PAL=[/* peau, cheveux, haut, pantalon, chaussures, manches courtes ? */
   ['#8d5524','#0d0d0d','#e8d9b0','#5a4a3a','#333',1],['#ffdbac','#a0522d','#2e8b57','#2b2b2b','#fff',1],['#e0ac69','#111','#111','#30425f','#eee',0],
   ['#c68642','#3b2414','#f28c28','#3a3a3a','#222',1],['#f1c27d','#d8c49a','#7a4fa0','#e8e2d0','#a33',1],['#8d5524','#111','#ffffff','#1c1c1c','#111',0],
   ['#ffdbac','#6b4423','#9fc5e8','#43536b','#ddd',1],['#e0ac69','#999','#5d4037','#2d2d2d','#3e2723',0],['#c68642','#222','#e74c3c','#24344d','#fafafa',1]];
-let peopleGeos=null;
-function peopleVariants(){/* on colorie le mannequin par zones : tête, cheveux, haut, bas, chaussures */
-  peopleGeos=PAL.map(pl=>{const out=[];PEOPLE.scene.traverse(o=>{if(!o.isSkinnedMesh)return;const g=o.geometry.clone(),P=g.attributes.position,n=P.count,c=new Float32Array(n*3),col=new T.Color();
+let peopleGeos=null,womenGeos=null,WOMEN=null,womenClips=null;
+const PALF=[/* peau, cheveux, haut, bas, chaussures, manches courtes ? (haut = bas : une robe) */
+  ['#f1c27d','#2b1d12','#c8352b','#c8352b','#222',1],['#e0ac69','#111','#f4f4f2','#2d3a4f','#ddd',1],['#ffdbac','#a0522d','#2f6fd6','#e8e2d0','#fff',1],
+  ['#c68642','#0d0d0d','#1d3557','#1d3557','#111',0],['#8d5524','#151515','#f28c28','#2b2b2b','#eee',1],['#ffdbac','#d8b26a','#7a4fa0','#30425f','#fafafa',1],
+  ['#e0ac69','#3b2414','#2e8b57','#2e8b57','#333',0],['#f1c27d','#6b4423','#f7cad0','#43536b','#fff',1],['#c68642','#222','#111','#111','#a33',0],['#ffdbac','#999','#5d4037','#8d6e63','#3e2723',0]];
+/* les animations du mannequin homme sont « traduites » vers les os de la femme (les os ont d'autres noms) */
+function boneF(n){if(n==='root')return n;/* le moteur 3D enlève les points : DEF-spine.001 devient DEF-spine001, DEF-hand.L devient DEF-handL */
+  let m=n.replace(/^DEF-/,'');const side=m.match(/(L|R)$/)&&!/^(spine|neck|head|hips)/.test(m)?m.slice(-1):'';if(side)m=m.slice(0,-1);m=m.replace(/\./g,'');const sd=side?'_'+side.toLowerCase():'';
+  const D={hips:'pelvis',spine001:'spine_01',spine002:'spine_02',spine003:'spine_03',neck:'neck_01',head:'Head',shoulder:'clavicle',upper_arm:'upperarm',forearm:'lowerarm',hand:'hand',thigh:'thigh',shin:'calf',foot:'foot',toe:'ball'};
+  if(D[m])return D[m]+sd;const f=m.match(/^(?:f_)?(index|middle|pinky|ring|thumb)0(\d)$/);if(f)return f[1]+'_0'+f[2]+sd;return n}
+function retarget(clips){return clips.map(c=>{const k=c.clone();k.tracks.forEach(t=>{const i=t.name.lastIndexOf('.');t.name=boneF(t.name.slice(0,i))+t.name.slice(i)});return k})}
+function paintPeople(scene,pal,woman){return pal.map(pl=>{const out=[];scene.traverse(o=>{if(!o.isSkinnedMesh)return;const g=o.geometry.clone(),P=g.attributes.position,n=P.count,c=new Float32Array(n*3),col=new T.Color();
     for(let i=0;i<n;i++){const x=Math.abs(P.getX(i)),y=P.getY(i),z=P.getZ(i);let k;
-      if(y>1.71||(y>1.56&&z<-.03))k=1;else if(y>1.47)k=0;else if(x>.72)k=0;else if(x>.42)k=pl[5]?0:2;else if(y>.93)k=2;else if(y>.085)k=3;else k=4;
+      if(y>(woman?1.67:1.71)||(y>1.56&&z<-.03)||(woman&&y>1.36&&z<-.05&&x<.13))k=1;else if(y>1.47)k=0;else if(x>.72)k=0;else if(x>.42)k=pl[5]?0:2;else if(y>.93)k=2;else if(y>.085)k=3;else k=4;
       col.set(pl[k]).convertSRGBToLinear();c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b}
-    g.setAttribute('color',new T.BufferAttribute(c,3));out.push(g)});return out});
-}
+    g.setAttribute('color',new T.BufferAttribute(c,3));out.push(g)});return out})}
+function peopleVariants(){peopleGeos=paintPeople(PEOPLE.scene,PAL,0)}
 const humanM=new T.MeshStandardMaterial({vertexColors:true,roughness:.82,skinning:true,envMapIntensity:.7});
 function human(clip,pi){
   if(!PEOPLE||!T.SkeletonUtils)return null;
-  const c=T.SkeletonUtils.clone(PEOPLE.scene);let i=0;const geos=peopleGeos[pi==null?Math.random()*PAL.length|0:pi];
+  const fem=WOMEN&&Math.random()<.5,src=fem?WOMEN.scene:PEOPLE.scene,G2=fem?womenGeos:peopleGeos;
+  const c=T.SkeletonUtils.clone(src);let i=0;const geos=G2[Math.random()*G2.length|0];c.userData.fem=fem;
   c.traverse(o=>{if(o.isSkinnedMesh){o.geometry=geos[i++]||o.geometry;o.material=humanM;o.castShadow=true;o.frustumCulled=false}});
-  const mx=new T.AnimationMixer(c),cl=PEOPLE.animations.find(a=>a.name===clip)||PEOPLE.animations[0];
+  const CL=fem?womenClips:PEOPLE.animations;const mx=new T.AnimationMixer(c),cl=CL.find(a=>a.name===clip)||CL[0];
   const ac=mx.clipAction(cl);ac.play();ac.time=Math.random()*cl.duration;c.userData.mx=mx;c.userData.ac=ac;peopleMx.add(c);
   c.scale.setScalar(.92+Math.random()*.14);
   return c;
 }
 function dropHumans(root){root.traverse(o=>{if(o.userData&&o.userData.mx)peopleMx.delete(o)})}
-if(T.GLTFLoader)new T.GLTFLoader().load('models/people/passant.gltf',g=>{PEOPLE=g;peopleVariants();upgradeWalkers();segs.forEach(sg=>{if(sg.userData.L)dressProps(sg)})},undefined,()=>{});
+if(T.GLTFLoader){const L2=new T.GLTFLoader();
+  L2.load('models/people/passant.gltf',g=>{PEOPLE=g;peopleVariants();
+    const go=()=>{upgradeWalkers();segs.forEach(sg=>{if(sg.userData.L)dressProps(sg)})};
+    L2.load('models/people/passante.gltf',w=>{WOMEN=w;womenGeos=paintPeople(w.scene,PALF,1);womenClips=retarget(PEOPLE.animations);go()},undefined,go)},undefined,()=>{})}
 function model(n,sc,x,y,z,ry){const m=MODELS[n];if(!m)return null;const c=m.clone();c.scale.setScalar(sc);c.position.set(x,y,z);c.rotation.y=ry||0;return c}
 
 
@@ -793,10 +806,10 @@ function upgradeWalkers(){/* on remplace les bonshommes en blocs par de vrais hu
     h.position.copy(p.position);h.rotation.y=idle?(p.position.x>0?-Math.PI/2:Math.PI/2)+(Math.random()-.5):v>0?0:Math.PI;
     h.userData.v=v;h.userData.ph=p.userData.ph;h.userData.h=true;if(!idle)h.userData.ac.timeScale=Math.max(.7,Math.abs(v)/1.15);
     /* un sac de courses dans la main */
-    if(Math.random()<.55){const hand=h.getObjectByName('DEF-hand.R');if(hand){const bag=new T.Mesh(G.box,new T.MeshStandardMaterial({color:pick(['#f4f4f4','#e8e2d0','#2f6fd6','#111']),roughness:.6,transparent:true,opacity:.93}));
+    if(Math.random()<.55){const hand=h.getObjectByName(h.userData.fem?'hand_r':'DEF-handR');if(hand){const bag=new T.Mesh(G.box,new T.MeshStandardMaterial({color:pick(['#f4f4f4','#e8e2d0','#2f6fd6','#111']),roughness:.6,transparent:true,opacity:.93}));
       bag.scale.set(.24,.3,.12);bag.position.set(0,.22,0);bag.castShadow=true;hand.add(bag)}}
     /* une kippa ou une casquette sur la tête */
-    const head=h.getObjectByName('DEF-head');if(head&&Math.random()<.3){const kp=new T.Mesh(G.sph,new T.MeshStandardMaterial({color:pick(['#111','#1d3557','#f2f2f2']),roughness:.8}));kp.scale.set(.075,.025,.075);kp.position.set(0,.2,-.02);head.add(kp)}
+    const head=h.getObjectByName('DEF-head');if(head&&!h.userData.fem&&Math.random()<.3){const kp=new T.Mesh(G.sph,new T.MeshStandardMaterial({color:pick(['#111','#1d3557','#f2f2f2']),roughness:.8}));kp.scale.set(.075,.025,.075);kp.position.set(0,.2,-.02);head.add(kp)}
     scene.remove(p);scene.add(h);walkers[i]=h});
 }
 const pigeons=[];
