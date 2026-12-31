@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shouk Kart</title>
-<meta name="claude:search" content="Shouk Kart : course de kart en 3D plein écran dans le vrai shouk HaCarmel de Tel Aviv, de l'angle d'Allenby jusqu'à Carmelit. Stands en 36 vraies photos libres (Wikimedia Commons), objets scannés Poly Haven (caisses, grenades, bananes, chaises, sacs), vrai bitume et lumière réaliste. Passants animés qui marchent avec leurs courses et vendeurs qui parlent avec les mains (Quaternius). Kart de course avec pilote casqué. Flèches gauche/droite ou toucher l'écran. Crédits des photographes inclus.">
+<meta name="claude:search" content="Shouk Kart : course de kart en 3D plein écran dans le vrai shouk HaCarmel de Tel Aviv, d'Allenby à Carmelit. Stands en 36 vraies photos libres (Wikimedia Commons), façades tirées d'une vraie photo du 57 rue Allenby, objets scannés Poly Haven, vrai bitume et lumière réaliste. Passants et passantes animés avec sacs et lunettes de soleil, vendeurs qui parlent avec les mains (Quaternius). Kart de course avec pilote casqué. Flèches gauche/droite ou toucher l'écran. Crédits inclus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
@@ -28,6 +28,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
 .pop{position:fixed;font-weight:800;font-size:22px;pointer-events:none;text-shadow:0 2px 6px #000b;transform:translate(-50%,-50%);animation:up .9s forwards}
 @keyframes up{to{transform:translate(-50%,-160%);opacity:0}}
 .tools{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgba(20,12,6,.38) 100%);mix-blend-mode:multiply}
 button{font:600 16px Rubik,system-ui,sans-serif;min-height:44px;padding:8px 22px;border-radius:999px;border:0;background:#f28c28;color:#2b1a10;cursor:pointer}
 button.alt{background:#fff;color:#2b1a10}
 button.mini{min-height:40px;padding:6px 14px;font-size:14px;background:#0008;color:#fff;border:1px solid #fff5}
@@ -49,6 +50,7 @@ h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:800;letter-
 </head>
 <body>
 <canvas id="c" aria-label="Shouk Kart en 3D"></canvas>
+<div class="vignette" aria-hidden="true"></div>
 
 <div class="hud" id="hud" hidden>
   <div>
@@ -114,6 +116,7 @@ h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:800;letter-
 <li><a href="https://commons.wikimedia.org/wiki/File:Shuk_hacarmel_mobile_cases_collection.jpg" target="_blank" rel="noopener">Shuk hacarmel mobile cases collection</a> : טבעת-זרם, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></li>
       <li>Objets 3D scannés (caisses, cartons, grenades, bananes, citrons, pommes, paniers, chaises, sacs), matériaux du sol et des murs, et lumière : <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
       <li>Passants, passantes et vendeurs animés : Universal Animation Library 1 et 2 par <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Allenby_57.jpg" target="_blank" rel="noopener">Allenby 57</a> (façades des immeubles, photo redressée et recolorée) : BergA, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></li>
       </ul>
     </details>
   </div>
@@ -259,6 +262,8 @@ function facadeT(v){return tex(512,768,(g,w,h)=>{
   g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,h-4,w,4);
 })}
 const FACADES=[0,1,2,3,4].map(facadeT);
+/* vraies façades : photo de l'immeuble du 57 rue Allenby (BergA, CC BY-SA 3.0), redressée et déclinée en 4 couleurs */
+['pink','cream','beige','white','pink'].forEach((n,i)=>{const im=new Image();im.onload=()=>{const t=FACADES[i],c=t.image,g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);t.needsUpdate=true};im.src='tex/fac_'+n+'.jpg'});
 const awnCache={};
 function awningT(col){return awnCache[col]||(awnCache[col]=tex(256,1024,(g,w,h)=>{
   const band=64;for(let y=0;y<h;y+=band){g.fillStyle=(y/band)%2?'#f4efe6':col;g.fillRect(34,y,w-34,band)}
@@ -532,10 +537,6 @@ function makeBuilding(s){
   const side=new T.MeshStandardMaterial({color:base,map:plasterD,normalMap:plasterN,roughness:.95});const face=new T.MeshStandardMaterial({map:pick(FACADES),normalMap:plasterN,normalScale:new T.Vector2(.8,.8),roughness:.95});
   const mats6=[side,side,side,side,side,side];mats6[s>0?1:0]=face;
   const b=new T.Mesh(G.box,mats6);b.scale.set(1.2,h,SEG);b.position.set(s*7.2,h/2,0);b.receiveShadow=true;g.add(b);
-  for(let k=0;k<2;k++){const y=3.4+k*2.9+Math.random()*.3,z=(Math.random()-.5)*4;
-    g.add(mesh(G.box,M('#efe9df'),s*6.15,y,z,.9,.12,2.4));g.add(mesh(G.box,M('#bbb',{metalness:.4}),s*5.72,y+.45,z,.04,.8,2.4));
-    if(Math.random()<.6)for(let c=0;c<4;c++)g.add(rot(mesh(G.plane,M(pick(SHIRT),{side:T.DoubleSide,roughness:1}),s*5.95,y+.65,z-.9+c*.6,.4,.5,1),0,Math.PI/2,0))}
-  for(let k=0;k<3;k++)g.add(mesh(G.box,M('#dcdcdc'),s*6.42,4+Math.random()*(h-5),(Math.random()-.5)*6,.5,.5,.8));
   if(Math.random()<.8){const panel=mesh(G.box,M('#26384a',{metalness:.5,roughness:.3}),s*7.2,h+.5,-1.5,1,.06,1.8);panel.rotation.z=s*.5;g.add(panel);
     g.add(rot(mesh(G.cyl,M('#f2f2f2'),s*7.2,h+.6,.8,.3,1.6,.3),Math.PI/2,0,0))}
   return g;
@@ -809,6 +810,9 @@ function upgradeWalkers(){/* on remplace les bonshommes en blocs par de vrais hu
     if(Math.random()<.55){const hand=h.getObjectByName(h.userData.fem?'hand_r':'DEF-handR');if(hand){const bag=new T.Mesh(G.box,new T.MeshStandardMaterial({color:pick(['#f4f4f4','#e8e2d0','#2f6fd6','#111']),roughness:.6,transparent:true,opacity:.93}));
       bag.scale.set(.24,.3,.12);bag.position.set(0,.22,0);bag.castShadow=true;hand.add(bag)}}
     /* une kippa ou une casquette sur la tête */
+    const hb=h.getObjectByName(h.userData.fem?'Head':'DEF-head');
+    if(hb&&Math.random()<.3){const gl=new T.Group(),lm=new T.MeshStandardMaterial({color:'#0b0b0d',roughness:.1,metalness:.5});
+      for(const x of[-.035,.035])gl.add(mesh(G.sph,lm,x,0,0,.03,.022,.008));gl.add(mesh(G.box,lm,0,0,0,.1,.006,.006));gl.position.set(0,.1,.085);hb.add(gl)}
     const head=h.getObjectByName('DEF-head');if(head&&!h.userData.fem&&Math.random()<.3){const kp=new T.Mesh(G.sph,new T.MeshStandardMaterial({color:pick(['#111','#1d3557','#f2f2f2']),roughness:.8}));kp.scale.set(.075,.025,.075);kp.position.set(0,.2,-.02);head.add(kp)}
     scene.remove(p);scene.add(h);walkers[i]=h});
 }
